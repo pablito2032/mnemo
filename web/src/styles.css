@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+/* Fuentes del sistema: la app corre sin internet y no baja nada de afuera. */
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+}
+
+/* Chats de miles de mensajes: el navegador no pinta los que están fuera de pantalla. */
+.message {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
+/* Coincidencia actual al recorrer la búsqueda dentro de un chat. */
+mark[data-current] {
+  @apply bg-amber-400 ring-2 ring-amber-500 dark:bg-amber-500/70;
+}
+
+/* Mensaje al que se saltó desde un resultado de búsqueda. */
+.flash {
+  animation: flash 1.6s ease-out;
+}
+
+@keyframes flash {
+  from {
+    background-color: rgb(251 191 36 / 0.35);
+  }
+}
+
+/* Mensajes con formato Markdown. */
+.md > * + * {
+  @apply mt-3;
+}
+.md :is(h1, h2, h3, h4, h5, h6) {
+  @apply mt-5 font-semibold tracking-tight;
+}
+.md h1 {
+  @apply text-xl;
+}
+.md h2 {
+  @apply text-lg;
+}
+.md h3 {
+  @apply text-base;
+}
+.md :is(ul, ol) {
+  @apply space-y-1 pl-6;
+}
+.md ul {
+  @apply list-disc;
+}
+.md ol {
+  @apply list-decimal;
+}
+.md li > :is(ul, ol) {
+  @apply mt-1;
+}
+.md li:has(> input[type="checkbox"]) {
+  @apply list-none;
+}
+.md input[type="checkbox"] {
+  @apply mr-1.5 -ml-5 align-middle;
+}
+.md a {
+  @apply text-indigo-600 underline decoration-indigo-300 underline-offset-2 hover:decoration-indigo-600 dark:text-indigo-400 dark:decoration-indigo-700 dark:hover:decoration-indigo-400;
+}
+.md blockquote {
+  @apply border-l-4 border-stone-300 pl-4 text-stone-600 dark:border-stone-700 dark:text-stone-400;
+}
+.md hr {
+  @apply my-6 border-stone-200 dark:border-stone-800;
+}
+.md :not(pre) > code {
+  @apply rounded bg-stone-200/70 px-1 py-0.5 font-mono text-[0.875em] dark:bg-stone-800;
+}
+.md-table {
+  @apply overflow-x-auto;
+}
+.md table {
+  @apply border-collapse text-sm;
+}
+.md :is(th, td) {
+  @apply border border-stone-300 px-3 py-1.5 text-left align-top dark:border-stone-700;
+}
+.md th {
+  @apply bg-stone-100 font-semibold dark:bg-stone-900;
+}
+
+/* Bloques de código: barra con el lenguaje y el botón de copiar. */
+.md-code {
+  @apply overflow-hidden rounded-lg border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900;
+}
+.md-code-bar {
+  @apply flex items-center justify-between border-b border-stone-200 bg-stone-100 px-3 py-1 text-xs text-stone-500 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400;
+}
+.md-code pre {
+  @apply overflow-x-auto px-4 py-3 font-mono text-[0.8125rem] leading-normal;
+}
+
+/* Colores del código (clases de highlight.js), en la paleta de GitHub. */
+.hljs-comment,
+.hljs-quote {
+  @apply text-stone-500 italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag,
+.hljs-meta .hljs-keyword {
+  @apply text-[#cf222e] dark:text-[#ff7b72];
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-meta .hljs-string {
+  @apply text-[#0a3069] dark:text-[#a5d6ff];
+}
+.hljs-number,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-attr,
+.hljs-attribute,
+.hljs-selector-attr,
+.hljs-selector-class,
+.hljs-selector-id,
+.hljs-operator {
+  @apply text-[#0550ae] dark:text-[#79c0ff];
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
+  @apply text-[#8250df] dark:text-[#d2a8ff];
+}
+.hljs-title.class_,
+.hljs-type,
+.hljs-built_in,
+.hljs-params {
+  @apply text-[#953800] dark:text-[#ffa657];
+}
+.hljs-name,
+.hljs-tag,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link {
+  @apply text-[#116329] dark:text-[#7ee787];
+}
+.hljs-meta {
+  @apply text-stone-500;
+}
+.hljs-addition {
+  @apply bg-[#dafbe1] text-[#116329] dark:bg-[#033a16] dark:text-[#aff5b4];
+}
+.hljs-deletion {
+  @apply bg-[#ffebe9] text-[#82071e] dark:bg-[#67060c] dark:text-[#ffdcd7];
+}
+.hljs-emphasis {
+  @apply italic;
+}
+.hljs-strong {
+  @apply font-semibold;
+}
+
+/* Grafo de temas (decisión 0063): el canvas lee estos colores; se releen al cambiar de modo. */
+.topic-graph {
+  --g-bg: #fafaf9;
+  --g-text: #1c1917;
+  --g-text-2: #57534e;
+  --g-node: #a8a29e;
+  --g-edge: #78716c;
+  --g-accent: #4f46e5;
+  --g-c1: #257de0;
+  --g-c2: #f47230;
+  --g-c3: #00b894;
+  --g-c4: #f2a600;
+  --g-c5: #ee7fac;
+  --g-c6: #008a17;
+  --g-c7: #6a4ce2;
+  --g-c8: #ec4647;
+}
+@media (prefers-color-scheme: dark) {
+  .topic-graph {
+    --g-bg: #1c1917;
+    --g-text: #e7e5e4;
+    --g-text-2: #a8a29e;
+    --g-node: #8a8580;
+    --g-edge: #a8a29e;
+    --g-accent: #8b7cf6;
+    --g-c1: #338ced;
+    --g-c2: #e76624;
+    --g-c3: #00a888;
+    --g-c4: #d28e05;
+    --g-c5: #e24d8b;
+    --g-c6: #0aac23;
+    --g-c7: #9887ef;
+    --g-c8: #eb6263;
+  }
+}

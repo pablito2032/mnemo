@@ -1,0 +1,47 @@
+# Dependencias y compilados
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# Resultados de las pruebas de interfaz (Playwright)
+test-results/
+
+# Base de datos local (contiene los chats)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Exportaciones de Claude y datos locales: nunca al repo
+*.zip
+data/
+data-*/
+conversations.json
+projects.json
+users.json
+
+# Entorno y logs
+.env
+.env.*
+*.log
+npm-debug.log*
+
+# Instrucciones y skills de Claude Code para desarrollar Mnemo: quedan en la PC
+# de quien lo desarrolla y no se publican (decisión 0068)
+CLAUDE.md
+.claude/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Estado del espacio de trabajo de Obsidian (cambia solo)
+docs/.obsidian/workspace*.json
+
+# Prototipos de diseño: no se publican (decisión 0068)
+prototipos/

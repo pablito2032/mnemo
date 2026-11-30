@@ -1,0 +1,60 @@
+{
+  "name": "mnemo",
+  "version": "0.1.0",
+  "description": "Reúne tus chats de Claude y arma paquetes de memoria para chats nuevos.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server/index.ts",
+    "dev": "node --watch src/server/index.ts",
+    "dev:web": "vite web",
+    "build": "vite build web",
+    "import": "node src/cli.ts import",
+    "stats": "node src/cli.ts stats",
+    "summarize": "node src/cli.ts summarize",
+    "topics": "node src/cli.ts topics",
+    "mcp": "node src/mcp/index.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "vite build web && playwright test",
+    "test:e2e:report": "playwright show-report test-results/report",
+    "capturas": "node e2e/capturas.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.5",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "better-sqlite3": "^13.0.3",
+    "d3": "^7.9.2",
+    "fflate": "^0.8.3",
+    "hast-util-to-jsx-runtime": "^2.3.6",
+    "hono": "^4.13.13",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rehype-highlight": "^7.0.2",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "unified": "^11.0.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/d3": "^7.4.3",
+    "@types/hast": "^3.0.5",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  },
+  "license": "MIT"
+}
