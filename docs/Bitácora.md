@@ -1,6 +1,6 @@
 ---
 tags: [mnemo, indice]
-actualizado: 2026-11-30
+actualizado: 2026-12-01
 ---
 
 # Bitácora
@@ -9,7 +9,8 @@ Una nota por sesión de trabajo en `bitacora/`, con fecha como nombre. Cada una 
 
 | Fecha | Sesión | Etapa |
 | --- | --- | --- |
-| [[bitacora/2026-11-30\|2026-11-30]] | Copia limpia para el repo público: `origin` de la carpeta vieja apunta a `mnemo-archivo`; sin `CLAUDE.md`, skills ni prototipos (en `.gitignore`); `mnemo-publico` con `git init`, mail *noreply* y todo en stage | 7 |
+| [[bitacora/2026-12-01\|2026-12-01]] | Conector probado tras reiniciar Desktop y Claude Code: todos los procesos son de `mnemo-publico` y `search_chats` responde | 7 |
+| [[bitacora/2026-11-30\|2026-11-30]] | Copia limpia para el repo público: `origin` de la carpeta vieja apunta a `mnemo-archivo`; sin `CLAUDE.md`, skills ni prototipos (en `.gitignore`); `mnemo-publico` con `git init`, mail *noreply* y todo en stage. Después: primer commit y push hechos, paso a trabajar en `mnemo-publico` (base con 633 chats, `npm start` anda); conector vuelto a registrar con la ruta nueva en Claude Code y Desktop; `import claude-app` nombra la carpeta real de exportaciones | 7 |
 | [[bitacora/2026-11-27\|2026-11-27]] | Líneas del grafo con el color del tema de cada punta; se publica primero la versión del navegador; revisión del diseño completa: barra de arriba, inicio, logo (0066), y encabezado del chat, Temas, panel del paquete con pie fijo y diálogos con marco común (0067); preparar la publicación (0068): limpieza de datos personales, repo nuevo sin historial, licencia MIT, README en español y en inglés con capturas de una base de demo (`npm run capturas`), instalación desde cero probada y `hono` actualizado | 7 |
 | [[bitacora/2026-11-26\|2026-11-26]] | La lista se actualiza sola al corregir el período; etiquetas de Mnemo con borde punteado (clic para confirmarlas); chats de los temas aceptados con × para sacarlos; modelo de embeddings elegible en la pantalla Temas (cambia al terminar sus vectores); diseño del grafo de temas con un prototipo; el grafo en la app como pestaña "Lista / Grafo", con varios temas a la vez, ajustes guardados y nombres sin choques | 7 |
 | [[bitacora/2026-11-25\|2026-11-25]] | Período de la exportación: Claude filtra por fecha de creación; se deduce del chat más viejo y se corrige a mano (`--period`, panel Descargas); migración 015; desmarcados los 214 faltantes de la base real | 7 |

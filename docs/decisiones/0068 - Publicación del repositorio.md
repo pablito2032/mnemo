@@ -53,3 +53,4 @@ El repo `pablito2032/mnemo` ya existía, privado.
   - Quedan en `.gitignore`, así siguen en la PC de quien desarrolla y se pueden usar sin subirse.
   - `prototipos/` (el grafo y el logo) queda en `mnemo-archivo` y en la PC; las referencias de las notas viejas son históricas.
 - La copia limpia se arma en una carpeta nueva, `mnemo-publico`, con los archivos versionados menos los excluidos, `git init` y el mail *noreply* solo para ese repo.
+- Hecho el 2026-11-30: Pablo hizo el primer commit (`0ab305e`) y el push a `pablito2032/mnemo`, y el trabajo sigue en `mnemo-publico`. `mnemo` queda como archivo.

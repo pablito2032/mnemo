@@ -6,11 +6,13 @@
 //   npm run topics -- [--count 20] [--names] [--embed-model qwen3-embedding:4b] [--model gemma4:12b]
 //   npm run summarize -- <id del chat> [--mode summary|useful] [--provider ollama|claude-code] [--model <modelo>] [--ctx 32768] [--force]
 
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { getDbPath } from "./core/config.ts";
 import { openDb } from "./db/connection.ts";
 import { getStats } from "./db/repository.ts";
 import { importClaudeApp } from "./importers/claude-app/index.ts";
+import { defaultExportsDir } from "./importers/claude-app/locate.ts";
 import { parsePeriod, type ExportPeriod, type ResolvedPeriod } from "./importers/claude-app/period.ts";
 import { importClaudeCode } from "./importers/claude-code/index.ts";
 import { claudeStatus, claudeUnavailableReason, createClaudeCodeProvider, DEFAULT_CLAUDE_MODEL } from "./summaries/claude-code.ts";
@@ -104,7 +106,9 @@ function runImportClaudeApp(db: ReturnType<typeof openDb>): number {
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
 
   if (!r.dir) {
-    console.error("No hay exportaciones en data/exportaciones/. Guardala en data/exportaciones/AAAA-MM-DD/ o usá --dir.");
+    // La carpeta real: respeta MNEMO_DATA_DIR (decisión 0014).
+    const exportsDir = defaultExportsDir();
+    console.error(`No hay exportaciones en ${exportsDir}. Guardala en ${join(exportsDir, "AAAA-MM-DD")} o usá --dir.`);
     return 1;
   }
   console.log(`Exportación ${r.dir} (del ${r.exportedAt?.slice(0, 10)})`);

@@ -1,6 +1,6 @@
 ---
 tags: [mnemo, pendientes]
-actualizado: 2026-11-27
+actualizado: 2026-12-01
 ---
 
 # Pendientes
@@ -45,9 +45,6 @@ actualizado: 2026-11-27
 - [ ] Lectura en vivo: al refrescar con más de 200 filas cargadas, la lista se acorta a 200 (el tope de la API). Ver si hace falta
 - [ ] Etapa 5: usar `metadata.claudeSummary` como resumen gratis cuando exista (12 de 216 chats)
 - [ ] Claude Code: decidir si se leen las salidas grandes guardadas en `<sesión>/tool-results/` (hoy el mensaje solo trae una referencia) y los subagentes (`<sesión>/subagents/`, no hay ninguno en esta PC)
-- [ ] Etapa 7: primer commit y push en `mnemo-publico` (ya están la privacidad del mail, `mnemo-archivo` y el repo público vacío; [[decisiones/0068 - Publicación del repositorio|0068]])
-- [ ] Pasar a trabajar en `mnemo-publico`: copiar `data/`, `CLAUDE.md` y `.claude/` (y `prototipos/` si se quiere), abrir Claude Code ahí y volver a registrar el conector con la ruta nueva
-- [ ] Menor: sin exportación, `import claude-app` nombra `data/exportaciones/` aunque se use `MNEMO_DATA_DIR`; que diga la carpeta real
 - [ ] Al terminar: decidir si se agrega la app de escritorio. Si se agrega, la base pasa a `%APPDATA%\Mnemo` por defecto ([[decisiones/0014 - Base en data configurable|0014]])
 
 - [ ] Borrar `data/mnemo-antes-0009.db` (respaldo de antes de la migración 009) cuando se confirme que todo anda
@@ -61,6 +58,11 @@ actualizado: 2026-11-27
 
 ## Hechos
 
+- [x] Claude Desktop y Claude Code reiniciados: el conector corre desde `mnemo-publico` y responde (2026-12-01)
+- [x] Sin exportación, `import claude-app` nombra la carpeta real (respeta `MNEMO_DATA_DIR`) (2026-11-30)
+- [x] Conector vuelto a registrar con la ruta de `mnemo-publico` en Claude Code y en Claude Desktop (2026-11-30)
+- [x] Etapa 7: primer commit y push de `mnemo-publico` a `pablito2032/mnemo`, con el mail *noreply* ([[decisiones/0068 - Publicación del repositorio|0068]]) (2026-11-30)
+- [x] Pasar a trabajar en `mnemo-publico`: `data/`, `CLAUDE.md`, `.claude/` y `prototipos/` copiados e ignorados; la base (633 chats, 107.054 mensajes) y `npm start` andan (2026-11-30)
 - [x] Revisión del diseño, segunda parte: encabezado del chat, Temas, panel del paquete (medidor fijo al pie, opciones plegadas, ✎ para el nombre) y diálogos con un marco común ([[decisiones/0067 - Revisión del diseño, chat, Temas, paquete y diálogos|0067]]) (2026-11-27)
 - [x] Revisión del diseño de la interfaz terminada (decisiones 0066 y 0067) (2026-11-27)
 - [x] El botón del archivo se llama siempre "Guardar .md y abrir" (antes "Como archivo" cuando el paquete entraba en el link) ([[decisiones/0067 - Revisión del diseño, chat, Temas, paquete y diálogos|0067]]) (2026-11-27)

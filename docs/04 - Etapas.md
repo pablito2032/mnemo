@@ -1,6 +1,6 @@
 ---
 tags: [mnemo, roadmap]
-actualizado: 2026-11-20
+actualizado: 2026-11-30
 ---
 
 # Etapas
@@ -135,5 +135,6 @@ Para publicar el repo:
 - [x] Avisar que la terminal, el Explorador, el portapapeles y el registro de Descargas son solo de Windows (en el README) (2026-11-27)
 - [x] Probar una instalación desde cero en una carpeta limpia: anda; el aviso de `allow-scripts` no afecta (2026-11-27)
 - [x] Privacidad del mail en GitHub, privado renombrado a `mnemo-archivo` y copia limpia en `mnemo-publico` (2026-11-30)
-- [ ] Publicar: primer commit y push de `mnemo-publico` a `pablito2032/mnemo`, y pasar la carpeta de trabajo (pasos en la [[decisiones/0068 - Publicación del repositorio|0068]])
+- [x] Publicar: primer commit y push de `mnemo-publico` a `pablito2032/mnemo`, y pasar la carpeta de trabajo (pasos en la [[decisiones/0068 - Publicación del repositorio|0068]]) (2026-11-30)
+- [x] Volver a registrar el conector con la ruta de `mnemo-publico` (2026-11-30)
 - [ ] Después: decidir si se agrega también la app de escritorio (Tauri, con inicio junto a Windows y la base en `%APPDATA%\Mnemo`)
