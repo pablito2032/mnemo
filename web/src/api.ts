@@ -24,6 +24,7 @@ import type {
   SummaryJob,
   SummaryJobRequest,
   SummaryMode,
+  SummaryProviderId,
   PackText,
   Page,
   ProjectFolder,
@@ -357,6 +358,16 @@ export async function saveSummary(conversationId: number, mode: SummaryMode, tex
 
 export async function deleteSummary(conversationId: number, mode: SummaryMode): Promise<Summary[]> {
   return (await getJson<{ items: Summary[] }>(`/api/conversations/${conversationId}/summaries/${mode}`, null, sendJson("DELETE"))).items;
+}
+
+/** Traduce un resumen al idioma de los resúmenes (decisión 0069). Responde al terminar. */
+export async function translateSummary(
+  conversationId: number,
+  mode: SummaryMode,
+  request: { provider: SummaryProviderId; model?: string },
+  signal: AbortSignal | null,
+): Promise<Summary[]> {
+  return (await getJson<{ items: Summary[] }>(`/api/conversations/${conversationId}/summaries/${mode}/translate`, signal, sendJson("POST", request))).items;
 }
 
 export async function startSummaryJob(request: SummaryJobRequest): Promise<SummaryJob> {

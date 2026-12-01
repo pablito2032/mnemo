@@ -1,9 +1,11 @@
 // Elección del proveedor antes de cada tanda de resúmenes (decisión 0047):
 // no hay uno por defecto, así que se elige cada vez, con sus pros y contras.
+// Con `translate`, el mismo diálogo traduce un resumen guardado al idioma de
+// los resúmenes (decisión 0069): sin modo, estimación ni regenerar.
 
-import { useEffect, useState } from "react";
-import type { ProviderInfo, SummaryMode, SummaryProviderId } from "../../../src/core/api.ts";
-import { estimateSummaries, fetchProviders, fetchSettings, saveSummaryLanguage, startSummaryJob } from "../api.ts";
+import { useEffect, useRef, useState } from "react";
+import type { ProviderInfo, Summary, SummaryMode, SummaryProviderId } from "../../../src/core/api.ts";
+import { estimateSummaries, fetchProviders, fetchSettings, saveSummaryLanguage, startSummaryJob, translateSummary } from "../api.ts";
 import { formatNumber } from "../format.ts";
 import { MODE_HINT, MODE_LABEL, PROVIDER_TEXT } from "../summaries.ts";
 import { Dialog, dialogButton, dialogPrimary } from "./Dialog.tsx";
@@ -18,17 +20,22 @@ interface Props {
   onClose: () => void;
   /** Arrancó la tanda, en este modo. */
   onStarted?: (mode: SummaryMode) => void;
+  /** Traducir el resumen de `mode` del chat (uno solo) en vez de resumir. */
+  translate?: boolean;
+  /** Terminó la traducción: los resúmenes del chat. */
+  onTranslated?: (summaries: Summary[]) => void;
 }
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-export function SummarizeDialog({ conversationIds, mode: initialMode, modeFixed = false, onClose, onStarted }: Props) {
+export function SummarizeDialog({ conversationIds, mode: initialMode, modeFixed = false, onClose, onStarted, translate = false, onTranslated }: Props) {
   const [providers, setProviders] = useState<ProviderInfo[] | null>(null);
   const [provider, setProvider] = useState<SummaryProviderId | null>(null);
   const [model, setModel] = useState("");
   const [mode, setMode] = useState(initialMode);
   const [force, setForce] = useState(false);
   const [busy, setBusy] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** El idioma es un ajuste general: lo que se cambia acá vale para todos los resúmenes. */
   const [language, setLanguage] = useState<string | null>(null);
@@ -74,12 +81,13 @@ export function SummarizeDialog({ conversationIds, mode: initialMode, modeFixed 
   useEffect(() => {
     const controller = new AbortController();
     setEstimate(null);
+    if (translate) return () => controller.abort();
     estimateSummaries({ conversationIds, mode, force }, controller.signal)
       .then(setEstimate)
       .catch(() => {});
     return () => controller.abort();
     // Por idsKey y no por la lista: el padre arma una lista nueva en cada render.
-  }, [idsKey, mode, force]);
+  }, [idsKey, mode, force, translate]);
 
   /** Con `claude -p` hay que confirmar que gasta el cupo del plan. */
   const [accepted, setAccepted] = useState(false);
@@ -96,24 +104,38 @@ export function SummarizeDialog({ conversationIds, mode: initialMode, modeFixed 
     try {
       const wanted = language?.trim();
       if (wanted && wanted !== savedLanguage) setSavedLanguage((await saveSummaryLanguage(wanted)).summaryLanguage);
-      await startSummaryJob({ conversationIds, mode, provider: chosen.id, ...(model ? { model } : {}), ...(force ? { force } : {}) });
-      onStarted?.(mode);
+      if (translate) {
+        const controller = new AbortController();
+        abortRef.current = controller;
+        const summaries = await translateSummary(conversationIds[0]!, mode, { provider: chosen.id, ...(model ? { model } : {}) }, controller.signal);
+        onTranslated?.(summaries);
+      } else {
+        await startSummaryJob({ conversationIds, mode, provider: chosen.id, ...(model ? { model } : {}), ...(force ? { force } : {}) });
+        onStarted?.(mode);
+      }
       onClose();
     } catch (err) {
-      setError(errorMessage(err));
+      if (!abortRef.current?.signal.aborted) setError(errorMessage(err));
     } finally {
+      abortRef.current = null;
       setBusy(false);
     }
   };
 
+  /** Cerrar mientras traduce corta el pedido. */
+  const close = () => {
+    abortRef.current?.abort();
+    onClose();
+  };
+
   return (
     <Dialog
-      label="Resumir"
-      title={count === 1 ? "Resumir este chat" : `Resumir ${count} chats`}
-      onClose={onClose}
+      label={translate ? "Traducir" : "Resumir"}
+      title={translate ? `Traducir el ${MODE_LABEL[mode].toLowerCase()}` : count === 1 ? "Resumir este chat" : `Resumir ${count} chats`}
+      onClose={close}
       footer={
         <>
-          <button onClick={onClose} className={dialogButton}>
+          <button onClick={close} className={dialogButton}>
             Cancelar
           </button>
           <button
@@ -121,12 +143,16 @@ export function SummarizeDialog({ conversationIds, mode: initialMode, modeFixed 
             disabled={!chosen?.available || busy || tooMany || (needsConsent && !accepted)}
             className={dialogPrimary}
           >
-            Resumir
+            {translate ? (busy ? "Traduciendo…" : "Traducir") : "Resumir"}
           </button>
         </>
       }
     >
-      {modeFixed ? (
+      {translate ? (
+        <p className="text-xs text-stone-500">
+          Se traduce al idioma de los resúmenes con una sola llamada al modelo. El código, los comandos y los nombres quedan como están.
+        </p>
+      ) : modeFixed ? (
         <p className="text-xs text-stone-500">
           Modo: <strong className="text-stone-700 dark:text-stone-200">{MODE_LABEL[mode]}</strong> ({MODE_HINT[mode].toLowerCase()}).
         </p>
@@ -146,7 +172,7 @@ export function SummarizeDialog({ conversationIds, mode: initialMode, modeFixed 
 
       {/* Un renglón por proveedor; los pros y contras, solo del elegido (decisión 0066). */}
       <fieldset className="min-w-0 space-y-1.5">
-        <legend className="mb-1 text-xs text-stone-500">Con qué resumir:</legend>
+        <legend className="mb-1 text-xs text-stone-500">{translate ? "Con qué traducir:" : "Con qué resumir:"}</legend>
         {providers === null && !error && <p className="text-stone-500">Buscando los proveedores…</p>}
         {providers?.map((p) => {
           const text = PROVIDER_TEXT[p.id];
@@ -236,6 +262,7 @@ export function SummarizeDialog({ conversationIds, mode: initialMode, modeFixed 
         )}
       </div>
 
+      {!translate && (
       <p className="text-xs text-stone-500" aria-live="polite">
         {estimate === null
           ? "Calculando cuánto se manda…"
@@ -245,6 +272,7 @@ export function SummarizeDialog({ conversationIds, mode: initialMode, modeFixed 
                 estimate.pending < count ? ` (los otros ${count - estimate.pending} ya están al día)` : ""
               }.`}
       </p>
+      )}
 
       {chosen?.notice && (
         <div className="space-y-1.5 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
@@ -256,16 +284,24 @@ export function SummarizeDialog({ conversationIds, mode: initialMode, modeFixed 
           ) : (
             <label className="flex items-start gap-2">
               <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5" />
-              <span>{chosen.id === "openai" ? "Entiendo que estos chats salen de mi PC." : "Entiendo que gasta el cupo de mi plan."}</span>
+              <span>
+                {chosen.id === "openai"
+                  ? translate
+                    ? "Entiendo que este resumen sale de mi PC."
+                    : "Entiendo que estos chats salen de mi PC."
+                  : "Entiendo que gasta el cupo de mi plan."}
+              </span>
             </label>
           )}
         </div>
       )}
 
+      {!translate && (
       <label className="flex items-start gap-2 text-xs text-stone-500">
         <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="mt-0.5" />
         <span>Regenerar también los que ya tienen un resumen al día. Pisa los que corregiste a mano.</span>
       </label>
+      )}
 
       {error && <p className="text-red-600 dark:text-red-400">No se pudo: {error}.</p>}
     </Dialog>

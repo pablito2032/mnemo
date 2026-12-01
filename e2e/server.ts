@@ -64,6 +64,12 @@ const fakeOllama = createServer((req, res) => {
         setTimeout(() => res.end(JSON.stringify({ message: { content: `Tema ${first}` }, prompt_eval_count: 10, eval_count: 5 })), 100);
         return;
       }
+      // Traducir un resumen (decisión 0069).
+      if (prompt.startsWith("Traducí este resumen")) {
+        const content = "**Resumen de la conversación**\n\nTraducción falsa.";
+        setTimeout(() => res.end(JSON.stringify({ message: { content }, prompt_eval_count: 10, eval_count: 5 })), 400);
+        return;
+      }
       const title = /^# (.+)$/m.exec(prompt)?.[1] ?? "sin título";
       const useful = prompt.includes("## Decisiones");
       // Un poco de demora, para que la interfaz alcance a mostrar que está resumiendo.

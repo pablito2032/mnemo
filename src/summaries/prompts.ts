@@ -94,3 +94,17 @@ export function mergeNotesPrompt(notes: readonly string[]): string {
     blocks,
   ].join("\n");
 }
+
+/** Para traducir un resumen guardado al idioma de los resúmenes (decisión 0069). */
+export function translateSystemPrompt(language: string): string {
+  return [
+    `Traducís al ${language} resúmenes de conversaciones escritos en Markdown.`,
+    "Dejá tal cual el código, los comandos, las rutas, los nombres de archivos, los nombres propios y los términos técnicos.",
+    "Mantené el formato: títulos, viñetas, negritas y bloques de código. No agregues, quites ni resumas nada.",
+    "Respondé solo con la traducción, sin introducción ni despedida.",
+  ].join("\n");
+}
+
+export function translatePrompt(text: string): string {
+  return `Traducí este resumen:\n\n<resumen>\n${text}\n</resumen>`;
+}

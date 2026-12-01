@@ -1,4 +1,5 @@
 import type { Db } from "../../db/connection.ts";
+import { adoptClaudeSummaries } from "../../db/summaries.ts";
 import {
   getAppExport,
   getLatestAppExportDate,
@@ -55,6 +56,8 @@ export interface ImportReport {
   changed: string[];
   /** Ids de los chats que se marcaron o desmarcaron como faltantes. */
   toggled: number[];
+  /** Resúmenes de Claude guardados o renovados como "Resumen" (decisión 0069). */
+  claudeSummaries: number;
 }
 
 export function importClaudeApp(db: Db, options: ImportOptions = {}): ImportReport {
@@ -76,6 +79,7 @@ export function importClaudeApp(db: Db, options: ImportOptions = {}): ImportRepo
     failed: [],
     changed: [],
     toggled: [],
+    claudeSummaries: 0,
   };
 
   const dir = options.exportDir ?? findLatestExportDir();
@@ -142,6 +146,9 @@ export function importClaudeApp(db: Db, options: ImportOptions = {}): ImportRepo
       report.toggled = marks.toggled;
     }
   }
+
+  // El resumen que hizo Claude, como "Resumen" de los chats sin uno propio (decisión 0069).
+  report.claudeSummaries = adoptClaudeSummaries(db, report.changed);
 
   saveAppExport(
     db,

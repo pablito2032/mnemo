@@ -3,7 +3,7 @@
 
 import { getConversationSummaries, getMessages } from "../db/queries.ts";
 import { getCharsPerToken, getSummaryLanguage } from "../db/settings.ts";
-import { getSummary, saveSummary, type StoredSummary } from "../db/summaries.ts";
+import { getSummary, keepsSummary, saveSummary, type StoredSummary } from "../db/summaries.ts";
 import type { Db } from "../db/connection.ts";
 import { CONTENT_KINDS, conversationFacts, renderMessages } from "../packs/render.ts";
 import { estimateTokens } from "../core/tokens.ts";
@@ -58,8 +58,8 @@ export async function summarizeConversation(
   options: SummarizeOptions = {},
 ): Promise<SummarizeResult> {
   const existing = getSummary(db, conversationId, mode);
-  // Al día, o corregido a mano: no se pisa sin pedirlo.
-  if (existing && !options.force && (!existing.stale || existing.edited)) {
+  // Al día, o corregido a mano: no se pisa sin pedirlo. El de Claude sí (decisión 0069).
+  if (existing && keepsSummary(existing, options.force ?? false)) {
     return { summary: existing, generated: false, calls: 0, chunks: existing.chunks };
   }
 

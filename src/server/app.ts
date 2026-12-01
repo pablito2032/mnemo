@@ -16,6 +16,7 @@ import {
   PACK_MODES_AVAILABLE,
   SUMMARY_MODES,
   SUMMARY_PROVIDERS,
+  type SummaryProviderId,
   TOPIC_COUNT_MAX,
   TOPIC_COUNT_MIN,
   type LaunchResult,
@@ -52,8 +53,10 @@ import {
   setGraphSettings,
 } from "../db/settings.ts";
 import { ConnectorError, createConnector, type Connector } from "../connector/index.ts";
-import { deleteSummary, editSummary, getSummaries, saveSummary } from "../db/summaries.ts";
-import { createSummaryJobs, JobBusyError, type SummaryJobs } from "../summaries/jobs.ts";
+import { deleteSummary, editSummary, getSummaries, keepsSummary, saveSummary } from "../db/summaries.ts";
+import { createSummaryJobs, JobBusyError, type JobInput, type SummaryJobs } from "../summaries/jobs.ts";
+import { translateSummary } from "../summaries/translate.ts";
+import type { SummaryProvider } from "../summaries/types.ts";
 import { createTopicService, parseTopicUndo, TopicError, type TopicService } from "../topics/service.ts";
 import { makeProvider, providerInfo } from "../summaries/providers.ts";
 import { estimateSummaryInput } from "../summaries/summarize.ts";
@@ -147,6 +150,8 @@ export interface AppOptions {
   exports?: ExportWatch;
   /** Tandas de resúmenes; por defecto, las de verdad con los proveedores de esta PC. */
   summaryJobs?: SummaryJobs;
+  /** Arma el proveedor elegido; las pruebas pasan uno falso. */
+  summaryProvider?: (input: Pick<JobInput, "provider" | "model">) => SummaryProvider;
   /** Estado de los proveedores de resúmenes. */
   providers?: () => Promise<ProviderInfo[]>;
   /** Registro del conector MCP en Claude Code y Desktop; las pruebas pasan uno con rutas temporales. */
@@ -316,7 +321,8 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
   app.delete("/api/conversations/:id/tags/:tagId", tagRoute(false));
 
   // Resúmenes (decisión 0047).
-  const summaryJobs = options.summaryJobs ?? createSummaryJobs(db, (input) => makeProvider(input, db));
+  const summaryProvider = options.summaryProvider ?? ((input: Pick<JobInput, "provider" | "model">) => makeProvider(input, db));
+  const summaryJobs = options.summaryJobs ?? createSummaryJobs(db, summaryProvider);
   const providers = options.providers ?? (() => providerInfo(db));
   const summaryMode = (c: Context) => parseEnum(c.req.param("mode") ?? "", "mode", SUMMARY_MODES);
 
@@ -356,13 +362,8 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
   // La tanda en curso o la última (null si no hubo).
   app.get("/api/summaries/jobs", (c) => c.json({ job: summaryJobs.status() }));
 
-  // Arranca una tanda: { conversationIds, mode, provider, model?, force? }. 409 si hay otra en curso.
-  app.post("/api/summaries/jobs", async (c) => {
-    const body = await jsonBody(c);
-    const conversationIds = [...new Set(idList(body["conversationIds"], "conversationIds"))];
-    if (!conversationIds.length) throw new BadRequest("No hay chats para resumir");
-    if (typeof body["mode"] !== "string") throw new BadRequest("Falta mode: summary o useful");
-    const mode = parseEnum(body["mode"], "mode", SUMMARY_MODES);
+  /** El proveedor y el modelo pedidos ({ provider, model? }), si están disponibles. */
+  const chosenProvider = async (body: Record<string, unknown>) => {
     if (typeof body["provider"] !== "string") throw new BadRequest("Falta provider");
     const provider = parseEnum(body["provider"], "provider", SUMMARY_PROVIDERS);
     if (body["model"] !== undefined && typeof body["model"] !== "string") throw new BadRequest("model tiene que ser texto");
@@ -370,18 +371,51 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
     if (!info?.available) throw new BadRequest(info?.reason ?? "Ese proveedor no está disponible");
     const model = (body["model"] as string | undefined)?.trim() || info.model;
     if (info.models.length && !info.models.includes(model)) throw new BadRequest(`El modelo ${model} no está entre los disponibles`);
+    return { provider, model, info };
+  };
+
+  /** Se recuerda el modelo elegido para la próxima vez; la clave de OpenAI queda como estaba. */
+  const rememberModel = (provider: SummaryProviderId, model: string) => {
+    if (provider === "ollama") setOllamaModel(db, model);
+    if (provider === "claude-code") setClaudeModel(db, model);
+    if (provider === "openai") {
+      const { apiKey: _key, ...config } = getOpenAiConfig(db);
+      setOpenAiConfig(db, { ...config, model });
+    }
+  };
+
+  // Arranca una tanda: { conversationIds, mode, provider, model?, force? }. 409 si hay otra en curso.
+  app.post("/api/summaries/jobs", async (c) => {
+    const body = await jsonBody(c);
+    const conversationIds = [...new Set(idList(body["conversationIds"], "conversationIds"))];
+    if (!conversationIds.length) throw new BadRequest("No hay chats para resumir");
+    if (typeof body["mode"] !== "string") throw new BadRequest("Falta mode: summary o useful");
+    const mode = parseEnum(body["mode"], "mode", SUMMARY_MODES);
+    const { provider, model, info } = await chosenProvider(body);
     if (info.maxPerJob !== null && conversationIds.length > info.maxPerJob) {
       throw new BadRequest(`Con este proveedor van hasta ${info.maxPerJob} chats por tanda: elegí menos o usá otro`);
     }
     const job = summaryJobs.start({ conversationIds, mode, provider, model, force: body["force"] === true });
-    if (provider === "ollama") setOllamaModel(db, model);
-    if (provider === "claude-code") setClaudeModel(db, model);
-    if (provider === "openai") {
-      // Se recuerda el modelo elegido; la clave queda como estaba.
-      const { apiKey: _key, ...config } = getOpenAiConfig(db);
-      setOpenAiConfig(db, { ...config, model });
-    }
+    rememberModel(provider, model);
     return c.json({ job });
+  });
+
+  // Traduce un resumen al idioma de los resúmenes (decisión 0069): { provider, model? }.
+  // Es una sola llamada al modelo y responde al terminar, con los resúmenes del chat.
+  app.post("/api/conversations/:id/summaries/:mode/translate", async (c) => {
+    const id = parseInteger(c.req.param("id"), "id", 0, 1, Number.MAX_SAFE_INTEGER);
+    const mode = summaryMode(c);
+    if (!getConversation(db, id)) return c.json({ error: "Chat no encontrado" }, 404);
+    if (!getSummaries(db, id).some((s) => s.mode === mode)) return c.json({ error: "Resumen no encontrado" }, 404);
+    const { provider, model } = await chosenProvider(await jsonBody(c));
+    try {
+      await translateSummary(db, id, mode, summaryProvider({ provider, model }), getSummaryLanguage(db), c.req.raw.signal);
+    } catch (error) {
+      return c.json({ error: error instanceof Error ? error.message : String(error) }, 502);
+    }
+    rememberModel(provider, model);
+    topics.invalidate();
+    return c.json({ items: getSummaries(db, id) });
   });
 
   // El proveedor compatible con OpenAI (decisión 0050): su configuración, sin la clave.
@@ -426,7 +460,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
     let pending = 0;
     for (const id of conversationIds) {
       const existing = mode ? getSummaries(db, id).find((s) => s.mode === mode) : undefined;
-      if (existing && !force && (!existing.stale || existing.edited)) continue;
+      if (keepsSummary(existing, force)) continue;
       pending++;
       tokens += estimateSummaryInput(db, id);
     }

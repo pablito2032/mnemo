@@ -1,10 +1,11 @@
 // Los resúmenes de un chat (decisión 0047): verlos, generarlos, corregirlos a
 // mano y borrarlos. En el encabezado del chat van en dos piezas (decisión 0066):
 // el menú "Resúmenes ▾" en la barra y, debajo de ella, el panel del que se abrió.
+// Los que hizo Claude vienen de la exportación y se pueden traducir (decisión 0069).
 
 import { useEffect, useState } from "react";
-import { SUMMARY_MODES, type Summary, type SummaryMode } from "../../../src/core/api.ts";
-import { deleteSummary, fetchSummaries, saveSummary } from "../api.ts";
+import { CLAUDE_SUMMARY_PROVIDER, SUMMARY_MODES, type Summary, type SummaryMode } from "../../../src/core/api.ts";
+import { deleteSummary, fetchSettings, fetchSummaries, saveSummary } from "../api.ts";
 import { shortDate } from "../format.ts";
 import { useLive } from "../live.ts";
 import { currentStep, MODE_HINT, MODE_LABEL, useSummariesVersion } from "../summaries.ts";
@@ -26,6 +27,10 @@ const STATE_COLOR: Record<State, string> = {
   edited: "text-emerald-600 dark:text-emerald-400",
   ready: "text-emerald-600 dark:text-emerald-400",
 };
+/** Quién lo hizo, para el encabezado del resumen. */
+const origin = (s: Summary) =>
+  s.provider === "manual" ? "Escrito a mano" : s.provider === CLAUDE_SUMMARY_PROVIDER ? "Hecho por Claude (vino en la exportación)" : `Con ${s.model}`;
+
 const stateOf = (s: Summary | null): State => (!s ? "none" : s.stale ? "stale" : s.edited ? "edited" : "ready");
 
 /** Estado compartido entre el menú y el panel. */
@@ -35,6 +40,10 @@ export function useChatSummaries(id: number) {
   const [shown, setShown] = useState<SummaryMode | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [dialog, setDialog] = useState(false);
+  /** Diálogo para traducir el resumen abierto. */
+  const [translating, setTranslating] = useState(false);
+  /** Idioma de los resúmenes (ajuste general): uno en otro idioma ofrece traducirse. */
+  const [language, setLanguage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const version = useSummariesVersion([id]);
   const job = useLive().summaries;
@@ -47,6 +56,15 @@ export function useChatSummaries(id: number) {
       .catch((err: unknown) => controller.signal.aborted || setError(errorMessage(err)));
     return () => controller.abort();
   }, [id, version]);
+
+  // El idioma puede cambiar desde el diálogo de resumir: se vuelve a pedir con cada versión.
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchSettings(controller.signal)
+      .then((settings) => setLanguage(settings.summaryLanguage))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [version, dialog, translating]);
 
   // Al cambiar de chat se cierra lo abierto.
   useEffect(() => {
@@ -69,7 +87,7 @@ export function useChatSummaries(id: number) {
   };
 
   const byMode = (mode: SummaryMode) => summaries?.find((s) => s.mode === mode) ?? null;
-  return { id, summaries, error, shown, setShown, editing, setEditing, dialog, setDialog, busy, run, working, byMode };
+  return { id, summaries, setSummaries, error, shown, setShown, editing, setEditing, dialog, setDialog, translating, setTranslating, language, busy, run, working, byMode };
 }
 
 export type ChatSummaries = ReturnType<typeof useChatSummaries>;
@@ -153,8 +171,9 @@ export function SummaryPanel({ s }: { s: ChatSummaries }) {
             <span className="font-semibold text-stone-700 dark:text-stone-200">{MODE_LABEL[shown]}</span>
             {current && (
               <span>
-                {current.provider === "manual" ? "Escrito a mano" : `Con ${current.model}`}, {shortDate(current.updatedAt)}
+                {origin(current)}, {shortDate(current.updatedAt)}
                 {current.chunks > 1 && ` · en ${current.chunks} tramos`}
+                {current.translatedBy && ` · traducido con ${current.translatedBy}`}
                 {current.edited && current.provider !== "manual" && " · corregido a mano"}
               </span>
             )}
@@ -175,8 +194,23 @@ export function SummaryPanel({ s }: { s: ChatSummaries }) {
                   {current.edited ? " Como lo corregiste a mano, no se regenera solo." : " Se regenera la próxima vez que lo resumas."}
                 </p>
               )}
+              {current.provider === CLAUDE_SUMMARY_PROVIDER && !current.edited && (
+                <p className="mb-2 text-xs text-stone-500">
+                  Lo hizo Claude y vino en la exportación: no gastó nada. Si resumís el chat, se reemplaza por el tuyo.
+                </p>
+              )}
               <MessageMarkdown text={current.text} matcher={null} />
               <div className="mt-3 flex flex-wrap gap-2">
+                {s.language && current.language !== s.language && (
+                  <button
+                    className={button}
+                    disabled={busy}
+                    title={`Está en ${current.language}. Se traduce con el modelo que elijas`}
+                    onClick={() => s.setTranslating(true)}
+                  >
+                    Traducir al {s.language}
+                  </button>
+                )}
                 <button className={button} disabled={busy} onClick={() => s.setEditing(current.text)}>
                   Editar
                 </button>
@@ -233,6 +267,16 @@ export function SummaryPanel({ s }: { s: ChatSummaries }) {
             </button>
           </div>
         </div>
+      )}
+
+      {s.translating && current && (
+        <SummarizeDialog
+          conversationIds={[id]}
+          mode={current.mode}
+          translate
+          onClose={() => s.setTranslating(false)}
+          onTranslated={s.setSummaries}
+        />
       )}
 
       {s.dialog && (

@@ -270,6 +270,7 @@ describe("paquetes", () => {
     raw.exec(`ALTER TABLE pack_items DROP COLUMN on_demand`); // llega con la 012
     raw.exec(`ALTER TABLE tags DROP COLUMN topic_at; DROP TABLE topic_edits; DROP TABLE topic_names`); // llegan con la 014
     raw.exec(`ALTER TABLE app_exports DROP COLUMN period_start; ALTER TABLE app_exports DROP COLUMN period_manual`); // llegan con la 015
+    raw.exec(`ALTER TABLE summaries DROP COLUMN translated_by`); // llega con la 016
     raw.exec(`INSERT INTO pack_items (pack_id, source, external_id, position, added_at) VALUES (1, 'claude-code', 'a', 0, 'x')`);
     raw.exec(`INSERT INTO launches (pack_id, pack_name, channel, target, conversations, chars, tokens, created_at) VALUES (1, 'Viejo', 'copy', 'code', 1, 1, 1, 'x')`);
     raw.pragma("user_version = 8");

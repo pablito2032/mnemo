@@ -7,6 +7,8 @@ actualizado: 2026-12-01
 
 ## Pablo
 
+- [ ] Probar los resúmenes de Claude: `npm run build` y `npm start`, abrir un chat de la app con "Resumen · 1 listo", ver "Hecho por Claude" y, con Ollama abierto, tocar "Traducir al español" para ver la calidad ([[decisiones/0069 - Resúmenes de Claude de la exportación|0069]])
+- [ ] Si todo anda, borrar el respaldo `data/respaldos/mnemo-antes-0016.db` (300 MB)
 
 - [ ] Probar el menú "Modelo ▾" de Temas con Ollama abierto (bajar, por ejemplo, `embeddinggemma`, cambiar y volver), y aceptar un tema para ver las etiquetas punteadas en la lista ([[decisiones/0061 - Modelo de embeddings elegible|0061]])
 - [ ] Probar la limpieza y el avance: `npm run build` y `npm start`. Abrir "Paquetes…" en el panel y, con un chat largo en "Resumen" sin resumir, tocar "Resumirlo…" y mirar el recuadro y las filas ("resumiendo", "en cola") ([[decisiones/0056 - Avance en el panel y limpieza de paquetes|0056]])
@@ -43,7 +45,6 @@ actualizado: 2026-12-01
 - [ ] Lectura en vivo: probarla en el navegador con una sesión real, mirando el scroll al leer un chat que crece y los tramos abiertos que crecen (las pruebas de interfaz no lo cubren)
 - [ ] Lectura en vivo: una sesión borrada del disco sigue en la base. Ver si hace falta marcarla como faltante, igual que en la app ([[decisiones/0023 - Chats faltantes marcados|0023]])
 - [ ] Lectura en vivo: al refrescar con más de 200 filas cargadas, la lista se acorta a 200 (el tope de la API). Ver si hace falta
-- [ ] Etapa 5: usar `metadata.claudeSummary` como resumen gratis cuando exista (12 de 216 chats)
 - [ ] Claude Code: decidir si se leen las salidas grandes guardadas en `<sesión>/tool-results/` (hoy el mensaje solo trae una referencia) y los subagentes (`<sesión>/subagents/`, no hay ninguno en esta PC)
 - [ ] Al terminar: decidir si se agrega la app de escritorio. Si se agrega, la base pasa a `%APPDATA%\Mnemo` por defecto ([[decisiones/0014 - Base en data configurable|0014]])
 
@@ -58,6 +59,7 @@ actualizado: 2026-12-01
 
 ## Hechos
 
+- [x] Resúmenes de Claude de la exportación: entran al importar como "Resumen" (12 en la base, migración 016), resumir los reemplaza y se traducen con un botón ([[decisiones/0069 - Resúmenes de Claude de la exportación|0069]]) (2026-12-01)
 - [x] Claude Desktop y Claude Code reiniciados: el conector corre desde `mnemo-publico` y responde (2026-12-01)
 - [x] Sin exportación, `import claude-app` nombra la carpeta real (respeta `MNEMO_DATA_DIR`) (2026-11-30)
 - [x] Conector vuelto a registrar con la ruta de `mnemo-publico` en Claude Code y en Claude Desktop (2026-11-30)

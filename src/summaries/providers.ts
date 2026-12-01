@@ -100,8 +100,8 @@ export async function providerInfo(db: Db, sources: ProviderSources = {}): Promi
   return [ollama, claudeCode, compatible];
 }
 
-/** Arma el proveedor de una tanda. */
-export function makeProvider(input: JobInput, db?: Db): SummaryProvider {
+/** Arma el proveedor de una tanda o de una traducción. */
+export function makeProvider(input: Pick<JobInput, "provider" | "model">, db?: Db): SummaryProvider {
   if (input.provider === "ollama") return createOllamaProvider({ model: input.model });
   if (input.provider === "claude-code") return createClaudeCodeProvider({ model: input.model });
   if (input.provider === "openai" && db) {

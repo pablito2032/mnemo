@@ -499,10 +499,13 @@ export type SummaryProviderId = "ollama" | "claude-code" | "openai";
 export const SUMMARY_PROVIDERS: readonly SummaryProviderId[] = ["ollama", "claude-code", "openai"];
 
 /** Un resumen guardado. */
+/** Proveedor de los resúmenes que hizo Claude y vienen en la exportación (decisión 0069). */
+export const CLAUDE_SUMMARY_PROVIDER = "claude";
+
 export interface Summary {
   mode: SummaryMode;
   text: string;
-  /** Proveedor que lo generó, o 'manual' si se escribió a mano. */
+  /** Proveedor que lo generó, 'manual' si se escribió a mano o 'claude' si vino en la exportación (decisión 0069). */
   provider: string;
   model: string;
   language: string;
@@ -510,6 +513,8 @@ export interface Summary {
   chunks: number;
   /** Corregido a mano: no se regenera solo. */
   edited: boolean;
+  /** Modelo con que se tradujo al idioma de los resúmenes, o null (decisión 0069). */
+  translatedBy: string | null;
   /** El chat cambió desde que se resumió. */
   stale: boolean;
   createdAt: string;

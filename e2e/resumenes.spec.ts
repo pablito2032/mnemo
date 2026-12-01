@@ -134,3 +134,25 @@ test("el proveedor compatible con OpenAI se configura en el diálogo y avisa que
   await expect(start).toBeEnabled();
   await page.keyboard.press("Escape");
 });
+
+test("el resumen que hizo Claude vino con la exportación y se traduce al idioma de los resúmenes", async ({ page }) => {
+  await page.goto("/");
+  await openChat(page, "Charla sobre SQLite y Postgres");
+  await expect(summaryMenu(page)).toContainText("1 listo");
+  await (await menuItem(page, /^Resumen/)).click();
+  await expect(section(page)).toContainText("Hecho por Claude (vino en la exportación)");
+  await expect(section(page)).toContainText("The person asked when Postgres is a better fit than SQLite.");
+
+  await section(page).getByRole("button", { name: "Traducir al español" }).click();
+  const dialog = page.getByRole("dialog", { name: "Traducir" });
+  await expect(dialog).toContainText("Con qué traducir:");
+  // Sin estimación ni "Regenerar": es una sola llamada.
+  await expect(dialog).not.toContainText("Regenerar");
+  await dialog.getByRole("combobox").selectOption("falso:1b");
+  await dialog.getByRole("button", { name: "Traducir", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await expect(section(page)).toContainText("Traducción falsa.");
+  await expect(section(page)).toContainText("traducido con falso:1b");
+  await expect(section(page).getByRole("button", { name: /^Traducir/ })).toHaveCount(0);
+});

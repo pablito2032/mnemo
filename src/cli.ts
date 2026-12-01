@@ -127,6 +127,7 @@ function runImportClaudeApp(db: ReturnType<typeof openDb>): number {
   if (r.period) console.log(`Período: ${describePeriod(r.period)}`);
   if (r.outside) console.log(`  ${fmt(r.outside)} chats guardados son anteriores: no podían venir y no se marcan`);
   console.log(`Chats que ya no están en la exportación (se conservan marcados): ${fmt(r.missing)}`);
+  if (r.claudeSummaries) console.log(`Resúmenes de Claude guardados como "Resumen": ${fmt(r.claudeSummaries)}`);
   for (const f of r.failed) console.error(`  ERROR ${f.id}: ${f.error}`);
   return r.failed.length ? 1 : 0;
 }

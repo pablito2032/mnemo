@@ -5,6 +5,7 @@ import { markPasted } from "../src/core/pasted.ts";
 import type { Conversation, Message } from "../src/core/types.ts";
 import type { Db } from "../src/db/connection.ts";
 import { markMissingConversations, setHidden, upsertConversation } from "../src/db/repository.ts";
+import { adoptClaudeSummaries } from "../src/db/summaries.ts";
 
 const DAY = 86_400_000;
 
@@ -125,10 +126,14 @@ export function seedDemo(db: Db, now = new Date()): void {
       "Activá la detección continua de colisiones en el Rigidbody.",
     ), DEMO_PROJECTS.juego),
     pan,
-    chat("claude-app", "app-motores", "Charla sobre SQLite y Postgres", "2026-09-20T18:00:00.000Z", dialog(
-      "¿Cuándo conviene Postgres?",
-      "Cuando hay muchos usuarios escribiendo a la vez; para una app local alcanza con SQLite.",
-    )),
+    {
+      ...chat("claude-app", "app-motores", "Charla sobre SQLite y Postgres", "2026-09-20T18:00:00.000Z", dialog(
+        "¿Cuándo conviene Postgres?",
+        "Cuando hay muchos usuarios escribiendo a la vez; para una app local alcanza con SQLite.",
+      )),
+      // El resumen que hace Claude y trae la exportación (decisión 0069).
+      metadata: { claudeSummary: "**Conversation overview**\n\nThe person asked when Postgres is a better fit than SQLite." },
+    },
     chat("claude-app", "app-viaje", "Viaje a Mendoza", "2026-07-15T10:00:00.000Z", dialog(
       "Armame un itinerario de tres días.",
       "Día 1: bodegas de Luján de Cuyo.",
@@ -139,6 +144,7 @@ export function seedDemo(db: Db, now = new Date()): void {
     )),
   ];
   for (const c of chats) upsertConversation(db, c, null);
+  adoptClaudeSummaries(db);
   markMissingConversations(db, "claude-app", ["app-pan", "app-motores", "app-planilla"]);
   const planilla = db.prepare(`SELECT id FROM conversations WHERE external_id = 'app-planilla'`).get() as { id: number };
   setHidden(db, planilla.id, true);
