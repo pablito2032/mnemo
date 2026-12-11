@@ -3,7 +3,7 @@ import type { ProjectFolder, Tag } from "../../../src/core/api.ts";
 import type { Source } from "../../../src/core/types.ts";
 import { deleteTag, fetchProjects, renameTag } from "../api.ts";
 import { dateRangeLabel, formatNumber, localDay, projectName, SOURCE_LABEL } from "../format.ts";
-import { NO_FILTERS, type ContinuedFilter, type Filters, type HiddenFilter, type MissingFilter } from "../route.ts";
+import { NO_FILTERS, type ContinuedFilter, type Filters, type HiddenFilter, type MissingFilter, type SidechainFilter } from "../route.ts";
 import { setTags, useTags } from "../tags.ts";
 import { Toggle } from "./Toggle.tsx";
 
@@ -138,6 +138,17 @@ export function FilterPanel({ filters, onChange }: Props) {
           },
           { value: "show", label: "Mostrar", hint: "También las sesiones que siguen en otra (lo copiado aparece dos veces)" },
           { value: "only", label: "Solo", hint: "Solo las sesiones que siguen en otra" },
+        ]}
+      />
+
+      <Toggle<SidechainFilter>
+        label="Subagentes"
+        value={filters.sidechain}
+        onChange={(sidechain) => set({ sidechain })}
+        options={[
+          { value: "hide", label: "Ocultar", hint: "Sin las sesiones hijas de OpenCode; el chat padre ya trae su parte" },
+          { value: "show", label: "Mostrar", hint: "También las sesiones hijas de OpenCode" },
+          { value: "only", label: "Solo", hint: "Solo las sesiones hijas de OpenCode" },
         ]}
       />
 
@@ -322,6 +333,13 @@ export function ActiveFilters({ filters, onChange }: Props) {
       name: "Continuadas",
       label: filters.continued === "show" ? "Con continuadas" : "Solo continuadas",
       clear: { continued: "hide" },
+    });
+  }
+  if (filters.sidechain !== "hide") {
+    chips.push({
+      name: "Subagentes",
+      label: filters.sidechain === "show" ? "Con subagentes" : "Solo subagentes",
+      clear: { sidechain: "hide" },
     });
   }
   if (filters.hidden !== "hide") {

@@ -49,6 +49,11 @@ export interface ConversationFilter {
    * que las continúa ya las trae enteras (decisión 0036).
    */
   continued?: boolean;
+  /**
+   * true: solo las sesiones hijas de OpenCode (subagentes); false: sin ellas,
+   * que es lo de siempre (decisión 0070).
+   */
+  sidechain?: boolean;
   /** true: solo los ocultos; false: sin ellos (decisión 0038). */
   hidden?: boolean;
   /** Ids de etiquetas: solo los chats que tienen todas (decisión 0039). */
@@ -66,6 +71,9 @@ const NEXT_ID = `(SELECT n.id FROM conversations n
 const PREVIOUS_ID = `(SELECT p.id FROM conversations p
   WHERE p.source = c.source AND p.continued_in = c.external_id AND p.id <> c.id
   ORDER BY p.updated_at DESC, p.id DESC LIMIT 1)`;
+
+// Subagentes de OpenCode: la sesión hija guarda su `parentId` en la metadata (decisión 0070).
+const IS_SIDECHAIN = `json_extract(c.metadata, '$.parentId') IS NOT NULL`;
 
 // Ocultos y etiquetas van por id externo, como la importación (decisiones 0038 y 0039).
 const IS_HIDDEN = `EXISTS (SELECT 1 FROM hidden_conversations h
@@ -100,6 +108,9 @@ function conversationWhere(filter: ConversationFilter): { clauses: string[]; par
   }
   if (filter.continued !== undefined) {
     clauses.push(`${NEXT_ID} IS ${filter.continued ? "NOT NULL" : "NULL"}`);
+  }
+  if (filter.sidechain !== undefined) {
+    clauses.push(filter.sidechain ? IS_SIDECHAIN : `NOT ${IS_SIDECHAIN}`);
   }
   if (filter.hidden !== undefined) {
     clauses.push(filter.hidden ? IS_HIDDEN : `NOT ${IS_HIDDEN}`);
@@ -164,7 +175,7 @@ export function listProjectFolders(db: Db): ProjectFolder[] {
   return db
     .prepare(
       `SELECT c.project_path AS path, COUNT(*) AS conversations, MAX(c.updated_at) AS updatedAt
-       FROM conversations c WHERE c.project_path IS NOT NULL AND ${NEXT_ID} IS NULL
+       FROM conversations c WHERE c.project_path IS NOT NULL AND ${NEXT_ID} IS NULL AND NOT ${IS_SIDECHAIN}
        GROUP BY c.project_path ORDER BY updatedAt IS NULL, updatedAt DESC`,
     )
     .all() as ProjectFolder[];
@@ -180,7 +191,7 @@ export function listTags(db: Db): Tag[] {
       `SELECT t.id, t.name,
               (SELECT COUNT(*) FROM conversation_tags ct
                JOIN conversations c ON c.source = ct.source AND c.external_id = ct.external_id
-               WHERE ct.tag_id = t.id AND ${NEXT_ID} IS NULL AND NOT ${IS_HIDDEN}) AS conversations
+               WHERE ct.tag_id = t.id AND ${NEXT_ID} IS NULL AND NOT ${IS_HIDDEN} AND NOT ${IS_SIDECHAIN}) AS conversations
        FROM tags t ORDER BY t.name_key`,
     )
     .all() as Tag[];

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -6,7 +6,7 @@ import { DEFAULT_CHARS_PER_TOKEN } from "../src/core/tokens.ts";
 import type { Conversation, Message, MessageKind, Role } from "../src/core/types.ts";
 import { openDb, type Db } from "../src/db/connection.ts";
 import { upsertConversation } from "../src/db/repository.ts";
-import { getCharsPerToken, setCharsPerToken } from "../src/db/settings.ts";
+import { getCharsPerToken, getLiveOpencode, setCharsPerToken, setLiveOpencode } from "../src/db/settings.ts";
 import { createApp } from "../src/server/app.ts";
 
 let n = 0;
@@ -45,8 +45,13 @@ describe("caracteres por token", () => {
   let dir: string;
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "mnemo-settings-"));
+    // Sin base de OpenCode en esta PC de prueba, el ajuste queda apagado.
+    process.env.MNEMO_OPENCODE_DB = join(dir, "no-existe.db");
   });
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => {
+    delete process.env.MNEMO_OPENCODE_DB;
+    rmSync(dir, { recursive: true, force: true });
+  });
 
   it("por defecto estima con 2,3 al importar", () => {
     const db = openDb(":memory:");
@@ -54,6 +59,19 @@ describe("caracteres por token", () => {
     upsertConversation(db, conversation, null);
     // Cada mensaje de 23 caracteres son 10 tokens; el que está fuera del hilo no cuenta.
     expect(tokensOf(db)).toEqual({ total: 30, dialog: 20 });
+    db.close();
+  });
+
+  it("la lectura en vivo de OpenCode arranca prendida solo si está su base", () => {
+    const db = openDb(":memory:");
+    expect(getLiveOpencode(db)).toBe(false);
+    writeFileSync(join(dir, "opencode.db"), "");
+    process.env.MNEMO_OPENCODE_DB = join(dir, "opencode.db");
+    expect(getLiveOpencode(db)).toBe(true);
+    setLiveOpencode(db, false);
+    expect(getLiveOpencode(db)).toBe(false);
+    setLiveOpencode(db, true);
+    expect(getLiveOpencode(db)).toBe(true);
     db.close();
   });
 
@@ -96,11 +114,11 @@ describe("caracteres por token", () => {
       return { status: res.status, body: (await res.json()) as any };
     };
 
-    expect((await request("/api/settings")).body).toEqual({ charsPerToken: 2.3, liveClaudeCode: true, exportWatch: true, exportAction: "move", summaryLanguage: "español", mcpPageTokens: 8000 });
+    expect((await request("/api/settings")).body).toEqual({ charsPerToken: 2.3, liveClaudeCode: true, liveOpencode: false, exportWatch: true, exportAction: "move", summaryLanguage: "español", mcpPageTokens: 8000 });
     const pack = (await request("/api/packs", "POST", { name: "P", conversationIds: [1] })).body;
     expect(pack.charsPerToken).toBe(2.3);
 
-    expect((await request("/api/settings", "PUT", { charsPerToken: 4.567 })).body).toEqual({ charsPerToken: 4.57, liveClaudeCode: true, exportWatch: true, exportAction: "move", summaryLanguage: "español", mcpPageTokens: 8000 });
+    expect((await request("/api/settings", "PUT", { charsPerToken: 4.567 })).body).toEqual({ charsPerToken: 4.57, liveClaudeCode: true, liveOpencode: false, exportWatch: true, exportAction: "move", summaryLanguage: "español", mcpPageTokens: 8000 });
     const after = (await request(`/api/packs/${pack.pack.id}`)).body;
     expect(after.charsPerToken).toBe(4.57);
     expect(after.total.tokens).toBe(Math.ceil(after.total.chars / 4.57));
@@ -113,6 +131,7 @@ describe("caracteres por token", () => {
     expect((await request("/api/settings", "PUT", { liveClaudeCode: false })).body).toEqual({
       charsPerToken: 4.57,
       liveClaudeCode: false,
+      liveOpencode: false,
       exportWatch: true,
       exportAction: "move",
       summaryLanguage: "español",

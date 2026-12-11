@@ -6,9 +6,10 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { getDbPath } from "../core/config.ts";
 import { openDb } from "../db/connection.ts";
-import { getExportWatch, getLiveClaudeCode } from "../db/settings.ts";
+import { getExportWatch, getLiveClaudeCode, getLiveOpencode } from "../db/settings.ts";
 import { ClaudeCodeLive } from "../sync/claude-code-live.ts";
 import { ExportWatch } from "../sync/export-watch.ts";
+import { OpencodeLive } from "../sync/opencode-live.ts";
 import { createApp } from "./app.ts";
 
 const HOST = "127.0.0.1";
@@ -22,10 +23,13 @@ const db = openDb(getDbPath());
 // La lectura en vivo arranca con el servidor si está prendida (decisión 0044).
 const live = new ClaudeCodeLive(db);
 if (getLiveClaudeCode(db)) live.start();
+// La de OpenCode, aparte: puede estar aunque Claude Code no esté instalado (0070).
+const opencode = new OpencodeLive(db);
+if (getLiveOpencode(db)) opencode.start();
 // Y la vigilancia de Descargas, para la exportación de Claude (0045).
 const exports = new ExportWatch(db);
 if (getExportWatch(db)) exports.start();
-const app = createApp(db, { live, exports, ...(hasWeb ? { webRoot } : {}) });
+const app = createApp(db, { live, opencode, exports, ...(hasWeb ? { webRoot } : {}) });
 const server = serve({ fetch: app.fetch, hostname: HOST, port }, (info) => {
   // Se muestra 127.0.0.1 y no localhost: en Windows, localhost prueba primero
   // IPv6 (::1), donde no se escucha, y cada pedido tarda ~200 ms más.
@@ -42,6 +46,7 @@ server.on("error", (err: NodeJS.ErrnoException) => {
 
 const shutdown = () => {
   live.stop();
+  opencode.stop();
   exports.stop();
   server.close();
   // Los avisos en vivo (/api/events) dejan conexiones abiertas que close no corta.

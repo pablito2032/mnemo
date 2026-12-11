@@ -73,7 +73,7 @@ describe("ruta del visor", () => {
       scope: "all",
       sort: "tokens",
       dir: "asc",
-      filters: { source: "claude-code", project: "C:\\PABLO\\Mis proyectos\\mnemo", from: "2026-10-01", to: "2026-10-23", missing: "hide", continued: "show", hidden: "only", tags: [3, 7], untagged: false },
+      filters: { source: "claude-code", project: "C:\\PABLO\\Mis proyectos\\mnemo", from: "2026-10-01", to: "2026-10-23", missing: "hide", continued: "show", sidechain: "show", hidden: "only", tags: [3, 7], untagged: false },
     };
     expect(parseRoute(formatRoute(route))).toEqual(route);
   });
@@ -138,13 +138,14 @@ describe("ruta del visor", () => {
 describe("filtros en los pedidos a la API", () => {
   const params = (filters: Partial<typeof NO_FILTERS>) => Object.fromEntries(filterParams({ ...NO_FILTERS, ...filters }));
 
-  // Para ver solo lo que se prueba: sin las continuadas ni los ocultos de entrada.
-  const all = { continued: "show", hidden: "show" } as const;
+  // Para ver solo lo que se prueba: sin las continuadas, los subagentes ni los ocultos de entrada.
+  const all = { continued: "show", sidechain: "show", hidden: "show" } as const;
 
-  it("sin filtros, solo oculta las sesiones continuadas y los chats ocultos", () => {
-    expect(params({})).toEqual({ continued: "false", hidden: "false" });
+  it("sin filtros, solo oculta las continuadas, los subagentes y los chats ocultos", () => {
+    expect(params({})).toEqual({ continued: "false", sidechain: "false", hidden: "false" });
     expect(params(all)).toEqual({});
     expect(params({ ...all, continued: "only" })).toEqual({ continued: "true" });
+    expect(params({ ...all, sidechain: "only" })).toEqual({ sidechain: "true" });
     expect(params({ ...all, hidden: "only" })).toEqual({ hidden: "true" });
   });
 

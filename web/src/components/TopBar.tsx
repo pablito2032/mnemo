@@ -7,6 +7,7 @@ import { ConnectorButton } from "./ConnectorButton.tsx";
 import { ExportWatchButton } from "./ExportWatchButton.tsx";
 import { LiveToggle } from "./LiveToggle.tsx";
 import { Logo } from "./Logo.tsx";
+import { OpencodeLiveToggle } from "./OpencodeLiveToggle.tsx";
 import { PackPanelToggle } from "./PackButtons.tsx";
 import { SummaryJobButton } from "./SummaryJobButton.tsx";
 import { TopicsButton } from "./TopicsButton.tsx";
@@ -37,6 +38,7 @@ export function TopBar({ screen, onHome, onToggleTopics, onOpenChat }: Props) {
       </nav>
       <div role="group" aria-label="Estado" className="ml-auto flex items-center gap-1">
         <LiveToggle />
+        <OpencodeLiveToggle />
         <ExportWatchButton />
         <ConnectorButton />
       </div>

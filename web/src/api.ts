@@ -77,6 +77,7 @@ export function filterParams(filters: Filters, params = new URLSearchParams()): 
   if (filters.to) params.set("to", new Date(localMidnight(filters.to, 1).getTime() - 1).toISOString());
   if (filters.missing !== "show") params.set("missing", String(filters.missing === "only"));
   if (filters.continued !== "show") params.set("continued", String(filters.continued === "only"));
+  if (filters.sidechain !== "show") params.set("sidechain", String(filters.sidechain === "only"));
   if (filters.hidden !== "show") params.set("hidden", String(filters.hidden === "only"));
   if (filters.untagged) params.set("untagged", "true");
   else if (filters.tags.length) params.set("tags", filters.tags.join(","));
@@ -292,6 +293,11 @@ export async function saveCharsPerToken(charsPerToken: number): Promise<number> 
 /** Prende o apaga la lectura en vivo de Claude Code (decisión 0044). */
 export async function saveLiveClaudeCode(liveClaudeCode: boolean): Promise<Settings> {
   return getJson<Settings>("/api/settings", null, sendJson("PUT", { liveClaudeCode }));
+}
+
+/** Prende o apaga la lectura en vivo de OpenCode (decisión 0070). */
+export async function saveLiveOpencode(liveOpencode: boolean): Promise<Settings> {
+  return getJson<Settings>("/api/settings", null, sendJson("PUT", { liveOpencode }));
 }
 
 /** Prende o apaga la vigilancia de Descargas (decisión 0045). */

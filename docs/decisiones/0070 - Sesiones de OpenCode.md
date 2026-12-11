@@ -17,22 +17,29 @@ Se suma OpenCode como tercera fuente, en dos fases. Esta sesión hizo la **fase 
 - **Se lee el DB directo, en solo lectura**, con `better-sqlite3` y `readonly: true`. No se copia ni se modifica el archivo de OpenCode.
 - **Ruta:** `MNEMO_OPENCODE_DB` si está definida; si no, `XDG_DATA_HOME/opencode/opencode.db` o `~/.local/share/opencode/opencode.db` (en Windows, `%USERPROFILE%\.local\share\opencode\opencode.db`).
 - **Comando:** `npm run import -- opencode [--force] [--dir <ruta opencode.db>]`. Sin `--force`, saltea las sesiones cuyo `time_updated` no cambió.
-- **Sesiones hijas:** si `session.parent_id` no es nulo, se importan igual y sus mensajes quedan con `isSidechain: true`. La fase 2 decidirá si se ocultan o se filtran.
+- **Sesiones hijas:** si `session.parent_id` no es nulo, se importan igual y sus mensajes quedan con `isSidechain: true`. La fase 2 las oculta por defecto con el filtro “Subagentes”.
 - **Mapeo de partes:** `text` → `text`; `reasoning` → `thinking`; `tool` → `tool_use` y `tool_result`; `synthetic` e `ignored` → `meta`; `file` → `image` u `other`; `step-start`, `step-finish`, `snapshot`, `patch`, `agent` y `retry` se ignoran; lo desconocido → `other`.
 - **Metadata:** se guardan `models`, `providers`, `opencodeVersion`, `slug`, `agent`, `model`, `parentId`, `cost` y `archivedAt`.
 - **Etiqueta visible:** “OpenCode”, con ícono y color propios en la lista, los filtros y los paquetes.
-- **La fase 2 queda para otra sesión:** lectura automática mientras corre `npm start` (vigilar el DB y su WAL), ajuste para prenderla/apagarla, filtro de subagentes y manejo de sesiones archivadas o borradas.
+### Fase 2 · lectura en vivo (hecha el mismo día)
+- **Servicio `OpencodeLive`** (`src/sync/opencode-live.ts`), parecido al de Claude Code: mira la carpeta del DB con `fs.watch`, filtra `opencode.db`, `-wal` y `-shm`, espera 800 ms de silencio (tope 5 s), y además compara `MAX(time_updated)` cada 4 s como respaldo. Corre dentro de `npm start`.
+- **Ajuste propio `liveOpencode`**, separado de `liveClaudeCode`: sin valor, arranca prendido solo si existe la base; `"1"` y `"0"` lo fuerzan. Se prende y apaga desde un interruptor “OpenCode” en la cabecera y desde `PUT /api/settings`.
+- **Estado y avisos:** `GET /api/live/opencode` y el evento SSE `"opencode"` informan `enabled`, `watching`, `error`, `lastSyncAt` y `dbPath`. Los chats importados llegan por el evento `"sync"` de siempre.
+- **Si la lectura falla** por bloqueo, WAL o `-shm`, `importOpencodeResilient` reintenta sobre una copia temporal: primero `db.backup()`; si no, copia el DB con sus `-wal`/`-shm` y hace `wal_checkpoint(TRUNCATE)` solo en la copia. Nunca escribe en la base de OpenCode.
+- **Subagentes:** nuevo filtro “Subagentes” (`sidechain`), oculto por defecto en la lista, la búsqueda, los contadores de proyecto, las etiquetas y el conector MCP; se puede ver “con” o “solo”. El chat padre sigue abriendo igual.
+- **Archivadas:** las sesiones con `time_archived` se saltean por defecto (contador `archived` en el reporte y en el CLI); `includeArchived` las trae.
 
 ## Consecuencias
-- Las sesiones viejas de OpenCode se pueden traer con un comando y quedan en la misma base, la búsqueda, los temas y los paquetes que las demás fuentes.
+- Las sesiones de OpenCode entran solas mientras el visor está abierto y quedan en la misma base, la búsqueda, los temas y los paquetes que las demás fuentes.
 - La importación es incremental: una sesión sin cambios no se vuelve a leer.
 - El esquema de OpenCode puede cambiar entre versiones; el parser concentra ese riesgo en `src/importers/opencode/parse.ts`.
-- Mientras no exista la fase 2, hay que correr el comando a mano para ver sesiones nuevas.
-- Las sesiones hijas aparecen como chats aparte hasta que se defina su tratamiento.
-- Si el DB está bloqueado o le falta el `-shm`, la lectura puede fallar; la fase 2 debería usar `db.backup()` a un temporal como respaldo.
+- Los subagentes ya no ensucian la lista ni los resultados por defecto, pero no se pierden: están detrás del filtro.
+- La lectura en vivo no toca el archivo de OpenCode y tolera bloqueos con una copia temporal; si la copia también falla, el error se ve en el interruptor y se reintenta.
+- `workDirsFor` no necesitó cambios: las carpetas de OpenCode ya entraban por `listProjectFolders` para los paquetes.
 
 ## Alternativas descartadas
 - **Leer los archivos JSON de OpenCode:** no existen como fuente estable; el DB es la fuente real.
-- **Copiar el DB antes de leerlo siempre:** más lento y con riesgo de leer una copia vieja; se deja como fallback para la fase 2.
-- **Hacer la importación en vivo en esta misma sesión:** el usuario pidió cerrar primero la fase 1 y dejar la fase 2 documentada para retomarla.
-- **Ignorar las sesiones hijas:** se perderían los subagentes; se importan marcadas para decidir después.
+- **Copiar el DB antes de leerlo siempre:** más lento y con riesgo de leer una copia vieja; se usa solo como fallback.
+- **Hacer la importación en vivo en la misma sesión que la fase 1:** el usuario pidió cerrar primero la fase 1 y retomar la fase 2 aparte.
+- **Ignorar las sesiones hijas:** se perderían los subagentes; se importan marcadas y se ocultan con el filtro.
+- **Reusar el interruptor de Claude Code:** el usuario pidió uno aparte, porque las dos fuentes pueden estar instaladas o no por separado.

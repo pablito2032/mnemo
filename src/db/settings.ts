@@ -2,7 +2,9 @@
 // por token con que se estiman los tokens, la lectura en vivo (0044) y la
 // vigilancia de Descargas (0045).
 
+import { existsSync } from "node:fs";
 import { DEFAULT_CHARS_PER_TOKEN, estimateTokens, MAX_CHARS_PER_TOKEN, MIN_CHARS_PER_TOKEN } from "../core/tokens.ts";
+import { defaultOpencodeDbPath } from "../importers/opencode/locate.ts";
 import {
   cleanGraphSettings,
   OPENAI_PRESETS,
@@ -34,6 +36,21 @@ export function getLiveClaudeCode(db: Db): boolean {
 
 export function setLiveClaudeCode(db: Db, on: boolean): void {
   putSetting(db, "live_claude_code", on ? "1" : "0");
+}
+
+/**
+ * Si la lectura en vivo de OpenCode está prendida (decisión 0070). Sin ajuste,
+ * queda prendida solo si existe su base: si no está instalado, no molesta.
+ */
+export function getLiveOpencode(db: Db): boolean {
+  const value = getSetting(db, "live_opencode");
+  if (value === "0") return false;
+  if (value === "1") return true;
+  return existsSync(defaultOpencodeDbPath());
+}
+
+export function setLiveOpencode(db: Db, on: boolean): void {
+  putSetting(db, "live_opencode", on ? "1" : "0");
 }
 
 /** Si se vigila Descargas para importar la exportación sola (decisión 0045). Prendida por defecto. */

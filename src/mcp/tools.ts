@@ -45,6 +45,7 @@ export function searchChats(db: Db, args: SearchChatsArgs): string {
     mainThreadOnly: true,
     ...(args.scope === "dialog" ? { kinds: ["text" as const] } : {}),
     continued: false,
+    sidechain: false,
     hidden: false,
     limit: args.limit,
     offset: args.offset,

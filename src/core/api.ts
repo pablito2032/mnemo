@@ -371,6 +371,8 @@ export interface Settings {
   charsPerToken: number;
   /** Lectura en vivo de las sesiones de Claude Code. */
   liveClaudeCode: boolean;
+  /** Lectura en vivo de las sesiones de OpenCode (decisión 0070). */
+  liveOpencode: boolean;
   /** Vigilancia de Descargas para importar la exportación sola (decisión 0045). */
   exportWatch: boolean;
   exportAction: ExportAction;
@@ -477,6 +479,18 @@ export interface LiveStatus {
   /** Última vez que importó algo, en ISO. */
   lastSyncAt: string | null;
   projectsDir: string;
+}
+
+/** Cómo está la lectura en vivo de OpenCode (decisión 0070). */
+export interface LiveOpencodeStatus {
+  enabled: boolean;
+  /** Prendida y mirando la base; false mientras arranca o si falló. */
+  watching: boolean;
+  /** Por qué no está mirando, si prendida no puede. */
+  error: string | null;
+  /** Última vez que importó algo, en ISO. */
+  lastSyncAt: string | null;
+  dbPath: string;
 }
 
 /** Aviso del servidor por /api/events: estos chats son nuevos o cambiaron. */

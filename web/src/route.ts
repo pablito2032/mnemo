@@ -1,6 +1,6 @@
 // Estado del visor en la dirección: sobrevive a recargar y a Atrás.
 // Formato: #/chat/12?m=45&rama=<nodo>&q=texto&scope=all&sort=tokens&dir=asc&source=code&project=C%3A%5C...
-// &from=2026-10-01&to=2026-10-23&missing=hide&continued=show&hidden=show&tags=3,7 (todo opcional).
+// &from=2026-10-01&to=2026-10-23&missing=hide&continued=show&sidechain=show&hidden=show&tags=3,7 (todo opcional).
 // La pantalla Temas (decisión 0058) es #/temas, y un chat abierto desde ahí lleva &desde=temas.
 
 import { LIST_SORTS, NATURAL_DIR, type ListSort, type SearchSort, type SortDir } from "../../src/core/api.ts";
@@ -16,6 +16,8 @@ export type MissingFilter = "show" | "hide" | "only";
 export type ContinuedFilter = "hide" | "show" | "only";
 /** Chats que la persona ocultó (decisión 0038): de entrada no se ven. */
 export type HiddenFilter = "hide" | "show" | "only";
+/** Sesiones hijas de OpenCode (subagentes): de entrada se ocultan (decisión 0070). */
+export type SidechainFilter = HiddenFilter;
 
 /** Filtros de la lista; valen igual para la lista de chats y para la búsqueda. */
 export interface Filters {
@@ -27,6 +29,7 @@ export interface Filters {
   to: string | null;
   missing: MissingFilter;
   continued: ContinuedFilter;
+  sidechain: SidechainFilter;
   hidden: HiddenFilter;
   /** Ids de etiquetas: los chats que tienen todas (decisión 0039). */
   tags: number[];
@@ -53,6 +56,7 @@ export interface Route {
 
 export const NO_FILTERS: Filters = { source: null, project: null, from: null, to: null, missing: "show",
   continued: "hide",
+  sidechain: "hide",
   hidden: "hide",
   tags: [],
   untagged: false,
@@ -89,6 +93,7 @@ export function parseRoute(hash: string): Route {
   const source = (Object.keys(SOURCE_PARAM) as Source[]).find((s) => SOURCE_PARAM[s] === params.get("source"));
   const missing = params.get("missing");
   const continued = params.get("continued");
+  const sidechain = params.get("sidechain");
   const hidden = params.get("hidden");
   const tags = params.get("tags") ?? "";
   const from = params.get("from");
@@ -110,6 +115,7 @@ export function parseRoute(hash: string): Route {
       to: isDay(to) ? to : null,
       missing: missing === "hide" || missing === "only" ? missing : "show",
       continued: continued === "show" || continued === "only" ? continued : "hide",
+      sidechain: sidechain === "show" || sidechain === "only" ? sidechain : "hide",
       hidden: hidden === "show" || hidden === "only" ? hidden : "hide",
       tags: tags === "none" ? [] : [...new Set(tags.split(",").filter((t) => /^\d+$/.test(t)).map(Number))],
       untagged: tags === "none",
@@ -133,6 +139,7 @@ export function formatRoute(route: Route): string {
   if (f.to) params.set("to", f.to);
   if (f.missing !== "show") params.set("missing", f.missing);
   if (f.continued !== "hide") params.set("continued", f.continued);
+  if (f.sidechain !== "hide") params.set("sidechain", f.sidechain);
   if (f.hidden !== "hide") params.set("hidden", f.hidden);
   if (f.untagged) params.set("tags", "none");
   else if (f.tags.length) params.set("tags", f.tags.join(","));
@@ -149,6 +156,7 @@ export function countFilters(f: Filters): number {
     f.from ?? f.to,
     f.missing !== "show",
     f.continued !== "hide",
+    f.sidechain !== "hide",
     f.hidden !== "hide",
     f.untagged || f.tags.length > 0,
   ].filter(Boolean).length;

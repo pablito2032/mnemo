@@ -35,6 +35,7 @@ import {
   getExportAction,
   getExportWatch,
   getLiveClaudeCode,
+  getLiveOpencode,
   getSummaryLanguage,
   setCharsPerToken,
   getOpenAiConfig,
@@ -45,6 +46,7 @@ import {
   setExportAction,
   setExportWatch,
   setLiveClaudeCode,
+  setLiveOpencode,
   getMcpPageTokens,
   setMcpPageTokens,
   MAX_MCP_PAGE_TOKENS,
@@ -63,6 +65,7 @@ import { estimateSummaryInput } from "../summaries/summarize.ts";
 import { isLocalUrl, normalizeBaseUrl } from "../summaries/openai.ts";
 import type { ClaudeCodeLive } from "../sync/claude-code-live.ts";
 import type { ExportWatch } from "../sync/export-watch.ts";
+import type { OpencodeLive } from "../sync/opencode-live.ts";
 import type { MessageKind, Source } from "../core/types.ts";
 import type { Db } from "../db/connection.ts";
 import {
@@ -146,6 +149,8 @@ export interface AppOptions {
   openTerminal?: (dir: string, prompt: string, readDir: string) => void;
   /** Lectura en vivo de Claude Code; el ajuste la prende y la apaga. */
   live?: ClaudeCodeLive;
+  /** Lectura en vivo de OpenCode; su ajuste la prende y la apaga (decisión 0070). */
+  opencode?: OpencodeLive;
   /** Vigilancia de Descargas para la exportación de Claude; el ajuste la prende y la apaga. */
   exports?: ExportWatch;
   /** Tandas de resúmenes; por defecto, las de verdad con los proveedores de esta PC. */
@@ -192,6 +197,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
     if (c.req.method !== "GET" && (path.startsWith("/api/conversations/") || path.startsWith("/api/tags"))) topics.invalidate();
   });
   options.live?.onSync(() => topics.invalidate());
+  options.opencode?.onSync(() => topics.invalidate());
   options.exports?.onSync(() => topics.invalidate());
 
   app.get("/api/stats", (c) => c.json(getStats(db)));
@@ -200,7 +206,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
   app.get("/api/projects", (c) => c.json({ items: listProjectFolders(db) }));
 
   // ?source=claude-code|claude-app &project=<ruta> &from=<ISO> &to=<ISO>
-  // &missing=true|false &continued=true|false &hidden=true|false &tags=<id>,<id> &untagged=true
+  // &missing=true|false &continued=true|false &sidechain=true|false &hidden=true|false &tags=<id>,<id> &untagged=true
   // &limit=1..200 &offset=0..
   // &sort=updated|created|tokens|messages|title|duration|dialog &dir=asc|desc
   app.get("/api/conversations", (c) => {
@@ -679,6 +685,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
   const settings = (): Settings => ({
     charsPerToken: getCharsPerToken(db),
     liveClaudeCode: getLiveClaudeCode(db),
+    liveOpencode: getLiveOpencode(db),
     exportWatch: getExportWatch(db),
     exportAction: getExportAction(db),
     summaryLanguage: getSummaryLanguage(db),
@@ -689,12 +696,13 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
     const body = await jsonBody(c);
     const chars = body["charsPerToken"];
     const live = body["liveClaudeCode"];
+    const liveOpencode = body["liveOpencode"];
     const watch = body["exportWatch"];
     const action = body["exportAction"];
     const language = body["summaryLanguage"];
     const pageTokens = body["mcpPageTokens"];
-    if ([chars, live, watch, action, language, pageTokens].every((v) => v === undefined)) {
-      throw new BadRequest("Falta charsPerToken, liveClaudeCode, exportWatch, exportAction, summaryLanguage o mcpPageTokens");
+    if ([chars, live, liveOpencode, watch, action, language, pageTokens].every((v) => v === undefined)) {
+      throw new BadRequest("Falta charsPerToken, liveClaudeCode, liveOpencode, exportWatch, exportAction, summaryLanguage o mcpPageTokens");
     }
     if (pageTokens !== undefined && (typeof pageTokens !== "number" || !setMcpPageTokens(db, pageTokens))) {
       throw new BadRequest(`mcpPageTokens tiene que ser un número entero entre ${MIN_MCP_PAGE_TOKENS} y ${MAX_MCP_PAGE_TOKENS}`);
@@ -704,6 +712,7 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
     }
     if (typeof language === "string") setSummaryLanguage(db, language);
     if (live !== undefined && typeof live !== "boolean") throw new BadRequest("liveClaudeCode tiene que ser true o false");
+    if (liveOpencode !== undefined && typeof liveOpencode !== "boolean") throw new BadRequest("liveOpencode tiene que ser true o false");
     if (watch !== undefined && typeof watch !== "boolean") throw new BadRequest("exportWatch tiene que ser true o false");
     if (action !== undefined && action !== "move" && action !== "copy") throw new BadRequest('exportAction tiene que ser "move" o "copy"');
     if (chars !== undefined && (typeof chars !== "number" || !setCharsPerToken(db, chars))) {
@@ -713,6 +722,11 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
       setLiveClaudeCode(db, live);
       if (live) options.live?.start();
       else options.live?.stop();
+    }
+    if (typeof liveOpencode === "boolean") {
+      setLiveOpencode(db, liveOpencode);
+      if (liveOpencode) options.opencode?.start();
+      else options.opencode?.stop();
     }
     if (action === "move" || action === "copy") {
       setExportAction(db, action);
@@ -740,6 +754,8 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
 
   // Estado de la lectura en vivo; null si este servidor no la tiene.
   app.get("/api/live", (c) => c.json({ status: options.live?.status() ?? null }));
+  // El de OpenCode va aparte: cada fuente se prende y apaga sola (decisión 0070).
+  app.get("/api/live/opencode", (c) => c.json({ status: options.opencode?.status() ?? null }));
 
   // Estado de la vigilancia de Descargas; null si este servidor no la tiene.
   app.get("/api/exports", (c) => c.json({ status: options.exports?.status() ?? null }));
@@ -775,14 +791,18 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
   app.get("/api/events", (c) =>
     streamSSE(c, async (stream) => {
       const live = options.live;
+      const opencode = options.opencode;
       const send = (event: string, data: unknown) => void stream.writeSSE({ event, data: JSON.stringify(data) });
       const exports = options.exports;
       send("status", live?.status() ?? null);
+      send("opencode", opencode?.status() ?? null);
       send("exports", exports?.status() ?? null);
       send("summaries", summaryJobs.status());
       const unsubscribe = [
         live?.onStatus((s) => send("status", s)),
         live?.onSync((e) => send("sync", e)),
+        opencode?.onStatus((s) => send("opencode", s)),
+        opencode?.onSync((e) => send("sync", e)),
         exports?.onStatus((s) => send("exports", s)),
         exports?.onSync((e) => send("sync", e)),
         summaryJobs.onStatus((j) => send("summaries", j)),
@@ -970,6 +990,7 @@ function parseConversationFilter(q: Record<string, string>): ConversationFilter 
   if (q["to"] !== undefined) filter.to = endOfDay(parseDate(q["to"], "to"));
   if (q["missing"] !== undefined) filter.missing = parseBoolean(q["missing"], "missing");
   if (q["continued"] !== undefined) filter.continued = parseBoolean(q["continued"], "continued");
+  if (q["sidechain"] !== undefined) filter.sidechain = parseBoolean(q["sidechain"], "sidechain");
   if (q["hidden"] !== undefined) filter.hidden = parseBoolean(q["hidden"], "hidden");
   if (q["tags"]) {
     filter.tagIds = q["tags"].split(",").map((t) => parseInteger(t, "tags", 0, 1, Number.MAX_SAFE_INTEGER));

@@ -16,7 +16,7 @@ import { importClaudeApp } from "./importers/claude-app/index.ts";
 import { defaultExportsDir } from "./importers/claude-app/locate.ts";
 import { parsePeriod, type ExportPeriod, type ResolvedPeriod } from "./importers/claude-app/period.ts";
 import { importClaudeCode } from "./importers/claude-code/index.ts";
-import { importOpencode } from "./importers/opencode/index.ts";
+import { importOpencodeResilient } from "./importers/opencode/index.ts";
 import { claudeStatus, claudeUnavailableReason, createClaudeCodeProvider, DEFAULT_CLAUDE_MODEL } from "./summaries/claude-code.ts";
 import { createOllamaProvider, DEFAULT_OLLAMA_CONTEXT, DEFAULT_OLLAMA_MODEL } from "./summaries/ollama.ts";
 import { summarizeConversation } from "./summaries/summarize.ts";
@@ -92,9 +92,9 @@ function runImportClaudeCode(db: ReturnType<typeof openDb>): number {
   return r.failed.length ? 1 : 0;
 }
 
-function runImportOpencode(db: ReturnType<typeof openDb>): number {
+async function runImportOpencode(db: ReturnType<typeof openDb>): Promise<number> {
   const started = performance.now();
-  const r = importOpencode(db, {
+  const r = await importOpencodeResilient(db, {
     force: values.force,
     ...(values.dir ? { dbPath: values.dir } : {}),
   });
@@ -105,6 +105,7 @@ function runImportOpencode(db: ReturnType<typeof openDb>): number {
   console.log(`  actualizadas:  ${fmt(r.updated)}`);
   console.log(`  sin cambios:   ${fmt(r.unchanged + r.skipped)}`);
   console.log(`  vacías:        ${fmt(r.empty)}`);
+  if (r.archived) console.log(`  archivadas:    ${fmt(r.archived)} (se saltean)`);
   for (const f of r.failed) console.error(`  ERROR ${f.path}: ${f.error}`);
   return r.failed.length ? 1 : 0;
 }

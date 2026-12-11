@@ -14,7 +14,7 @@ Everything runs on your PC. Your chats never leave it unless you choose an exter
 ## What it does
 
 - **Chat viewer:** list, full-text search, filters, seven sort orders, Markdown with syntax-highlighted code, and Claude Code steps (reasoning, tools, commands) folded away. App chats with regenerated answers let you switch between branches.
-- **Import:** Claude Code sessions come in automatically while you work. The official export of the app comes in on its own when it lands in Downloads. OpenCode sessions come in with a command (live import is on the way).
+- **Import:** Claude Code and OpenCode sessions come in automatically while you work, each with its own switch. The official export of the app comes in on its own when it lands in Downloads; older OpenCode sessions can also be brought in with a command.
 - **Memory packs:** collect chats, see with a meter how much of the context they take, and open them in a new chat in Claude, in Claude Code in the terminal, or in Claude Code on the web. Each chat goes in full, summarized, or as "just the useful parts".
 - **Summaries:** with Ollama (local and free), with `claude -p` (uses your plan), or with any OpenAI-compatible provider.
 - **Automatic topics:** groups your chats by topic with local embeddings and shows them as cards or as an Obsidian-style graph. Accepted topics become tags.
@@ -76,7 +76,7 @@ Mnemo reads `%USERPROFILE%\.claude\projects` (or `CLAUDE_CONFIG_DIR`, if you set
 npm run import -- opencode
 ```
 
-Mnemo reads `%USERPROFILE%\.local\share\opencode\opencode.db` in read-only mode and changes nothing. If the file lives elsewhere, pass `--dir <path>` or set `MNEMO_OPENCODE_DB`. Child sessions are imported flagged as subagents.
+Mnemo reads `%USERPROFILE%\.local\share\opencode\opencode.db` in read-only mode and changes nothing. If the file lives elsewhere, pass `--dir <path>` or set `MNEMO_OPENCODE_DB`. With `npm start`, the **OpenCode** switch (top right) keeps it up to date on its own; if the database is locked, Mnemo reads a temporary copy. Child sessions are imported flagged as subagents and hidden by the **Subagentes** (subagents) filter; archived sessions are skipped.
 
 ### Claude (the app)
 
@@ -150,7 +150,7 @@ In each chat, **Resúmenes ▾** lets you request, view and edit them. For sever
 | `npm run build` | Builds the interface (needed after installing or updating) |
 | `npm run import -- claude-code` | Imports Claude Code sessions (`--force` rereads them) |
 | `npm run import -- claude-app` | Imports the newest export in `data/exportaciones/` (`--dir`, `--force`, `--period`) |
-| `npm run import -- opencode` | Imports OpenCode sessions (`--dir`, `--force`) |
+| `npm run import -- opencode` | Imports OpenCode sessions (`--dir`, `--force`); with `npm start` they also come in live |
 | `npm run stats` | Counts chats, messages and tokens |
 | `npm run summarize -- <id>` | Summarizes one chat (`--mode useful`, `--provider claude-code`, `--force`) |
 | `npm run topics -- --names` | Groups chats by topic and prints the result, without saving tags |
