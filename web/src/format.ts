@@ -5,6 +5,7 @@ import type { MessageKind, Source } from "../../src/core/types.ts";
 export const SOURCE_LABEL: Record<Source, string> = {
   "claude-code": "Claude Code",
   "claude-app": "App",
+  opencode: "OpenCode",
 };
 
 const time = new Intl.DateTimeFormat("es-AR", { hour: "2-digit", minute: "2-digit" });

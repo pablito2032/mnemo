@@ -308,7 +308,7 @@ export function saveExportAction(exportAction: ExportAction): Promise<Settings> 
 
 /** Lo que muestra el inicio de GET /api/stats: chats y tokens por fuente. */
 export interface SourceStats {
-  source: "claude-code" | "claude-app";
+  source: "claude-code" | "claude-app" | "opencode";
   conversations: number;
   tokens: number;
   missing: number;

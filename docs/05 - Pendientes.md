@@ -1,12 +1,13 @@
 ---
 tags: [mnemo, pendientes]
-actualizado: 2026-12-01
+actualizado: 2026-12-10
 ---
 
 # Pendientes
 
 ## Pablo
 
+- [ ] Probar la importación de OpenCode con tus sesiones reales: `npm run import -- opencode`, ver la etiqueta "OpenCode" en la lista y abrir un chat ([[decisiones/0070 - Sesiones de OpenCode|0070]])
 - [ ] Probar los resúmenes de Claude: `npm run build` y `npm start`, abrir un chat de la app con "Resumen · 1 listo", ver "Hecho por Claude" y, con Ollama abierto, tocar "Traducir al español" para ver la calidad ([[decisiones/0069 - Resúmenes de Claude de la exportación|0069]])
 - [ ] Si todo anda, borrar el respaldo `data/respaldos/mnemo-antes-0016.db` (300 MB)
 
@@ -22,6 +23,9 @@ actualizado: 2026-12-01
 
 ## Claude
 
+- [ ] OpenCode, fase 2: importación en vivo mientras corre `npm start` (vigilar `opencode.db` y su `-wal`, con `db.backup()` a un temporal si la lectura falla) y un ajuste para prenderla o apagarla ([[decisiones/0070 - Sesiones de OpenCode|0070]])
+- [ ] OpenCode: decidir si las sesiones hijas (`parentId`) se ocultan o se filtran, y manejar las archivadas (`time_archived`) y las borradas del DB ([[decisiones/0070 - Sesiones de OpenCode|0070]])
+- [ ] OpenCode: sumar sus carpetas a las carpetas de trabajo de los paquetes, si corresponde (`workDirsFor` en `src/db/packs.ts`) ([[decisiones/0070 - Sesiones de OpenCode|0070]])
 - [ ] Etapa 7: seguir usando la pantalla Temas (aceptar temas, mover dudosos, armar paquetes) y anotar lo que moleste. Pablo la probó el 2026-11-24 y anda bien. ([[decisiones/0059 - Interfaz de la pantalla Temas|0059]])
 - [ ] Grafo de temas: si hace falta, sumar acciones en el panel del chat (al paquete, sacar del tema), que hoy es solo para mirar y abrir ([[decisiones/0064 - Grafo de temas en la app|0064]])
 - [ ] Grafo de temas: el paquete de la interfaz quedó en 837 KB (256 KB comprimido) con d3; dividirlo en partes solo si la carga se nota lenta
@@ -59,6 +63,7 @@ actualizado: 2026-12-01
 
 ## Hechos
 
+- [x] OpenCode como tercera fuente, fase 1: importador que lee `opencode.db` en solo lectura, comando `import opencode`, etiqueta y filtro propios, sesiones hijas marcadas y 338 pruebas en verde ([[decisiones/0070 - Sesiones de OpenCode|0070]]) (2026-12-10)
 - [x] Resúmenes de Claude de la exportación: entran al importar como "Resumen" (12 en la base, migración 016), resumir los reemplaza y se traducen con un botón ([[decisiones/0069 - Resúmenes de Claude de la exportación|0069]]) (2026-12-01)
 - [x] Claude Desktop y Claude Code reiniciados: el conector corre desde `mnemo-publico` y responde (2026-12-01)
 - [x] Sin exportación, `import claude-app` nombra la carpeta real (respeta `MNEMO_DATA_DIR`) (2026-11-30)

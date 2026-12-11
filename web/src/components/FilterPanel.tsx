@@ -38,9 +38,10 @@ export function FilterPanel({ filters, onChange }: Props) {
           set(v === "all" ? { source: null } : { source: v, ...(v === "claude-app" ? { project: null } : {}) })
         }
         options={[
-          { value: "all", label: "Todas", hint: "Chats de la app y sesiones de Claude Code" },
+          { value: "all", label: "Todas", hint: "Chats de la app, sesiones de Claude Code y de OpenCode" },
           { value: "claude-code", label: SOURCE_LABEL["claude-code"], hint: "Solo sesiones de Claude Code" },
           { value: "claude-app", label: SOURCE_LABEL["claude-app"], hint: "Solo chats de claude.ai y la app" },
+          { value: "opencode", label: SOURCE_LABEL["opencode"], hint: "Solo sesiones de OpenCode" },
         ]}
       />
 

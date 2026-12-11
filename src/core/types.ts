@@ -1,6 +1,6 @@
 // Formato común: cada importador convierte su fuente a estos tipos.
 
-export type Source = "claude-code" | "claude-app";
+export type Source = "claude-code" | "claude-app" | "opencode";
 
 export type Role = "user" | "assistant" | "system";
 

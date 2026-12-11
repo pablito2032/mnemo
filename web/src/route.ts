@@ -58,8 +58,8 @@ export const NO_FILTERS: Filters = { source: null, project: null, from: null, to
   untagged: false,
 };
 
-/** En la dirección van cortos: "code" y "app". */
-const SOURCE_PARAM: Record<Source, string> = { "claude-code": "code", "claude-app": "app" };
+/** En la dirección van cortos: "code", "app" y "opencode". */
+const SOURCE_PARAM: Record<Source, string> = { "claude-code": "code", "claude-app": "app", opencode: "opencode" };
 
 const isDay = (value: string | null): value is string =>
   value !== null && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));

@@ -1,5 +1,6 @@
 // Línea de comandos para probar los importadores sin interfaz.
 //   npm run import -- claude-code [--force] [--dir <carpeta>]
+//   npm run import -- opencode [--force] [--dir <ruta de opencode.db>]
 //   npm run import -- claude-app [--force] [--dir <carpeta de la exportación>] [--period auto|all|AAAA-MM-DD]
 //     (período de la exportación: sin indicarlo se deduce del chat más viejo, all la toma como completa; decisión 0060)
 //   npm run stats
@@ -15,6 +16,7 @@ import { importClaudeApp } from "./importers/claude-app/index.ts";
 import { defaultExportsDir } from "./importers/claude-app/locate.ts";
 import { parsePeriod, type ExportPeriod, type ResolvedPeriod } from "./importers/claude-app/period.ts";
 import { importClaudeCode } from "./importers/claude-code/index.ts";
+import { importOpencode } from "./importers/opencode/index.ts";
 import { claudeStatus, claudeUnavailableReason, createClaudeCodeProvider, DEFAULT_CLAUDE_MODEL } from "./summaries/claude-code.ts";
 import { createOllamaProvider, DEFAULT_OLLAMA_CONTEXT, DEFAULT_OLLAMA_MODEL } from "./summaries/ollama.ts";
 import { summarizeConversation } from "./summaries/summarize.ts";
@@ -53,8 +55,9 @@ async function main(): Promise<number> {
     switch (command) {
       case "import":
         if (target === "claude-code") return runImportClaudeCode(db);
+        if (target === "opencode") return runImportOpencode(db);
         if (target === "claude-app") return runImportClaudeApp(db);
-        console.error("Uso: npm run import -- claude-code|claude-app [--force] [--dir <carpeta>]");
+        console.error("Uso: npm run import -- claude-code|opencode|claude-app [--force] [--dir <carpeta>]");
         return 1;
       case "stats":
         return runStats(db);
@@ -85,6 +88,23 @@ function runImportClaudeCode(db: ReturnType<typeof openDb>): number {
   console.log(`  sin cambios:   ${fmt(r.unchanged + r.skipped)}`);
   console.log(`  vacías:        ${fmt(r.empty)}`);
   if (r.invalidLines) console.log(`  líneas inválidas ignoradas: ${fmt(r.invalidLines)}`);
+  for (const f of r.failed) console.error(`  ERROR ${f.path}: ${f.error}`);
+  return r.failed.length ? 1 : 0;
+}
+
+function runImportOpencode(db: ReturnType<typeof openDb>): number {
+  const started = performance.now();
+  const r = importOpencode(db, {
+    force: values.force,
+    ...(values.dir ? { dbPath: values.dir } : {}),
+  });
+  const seconds = ((performance.now() - started) / 1000).toFixed(1);
+
+  console.log(`Sesiones de opencode encontradas: ${fmt(r.found)} (${seconds} s)`);
+  console.log(`  nuevas:        ${fmt(r.inserted)}`);
+  console.log(`  actualizadas:  ${fmt(r.updated)}`);
+  console.log(`  sin cambios:   ${fmt(r.unchanged + r.skipped)}`);
+  console.log(`  vacías:        ${fmt(r.empty)}`);
   for (const f of r.failed) console.error(`  ERROR ${f.path}: ${f.error}`);
   return r.failed.length ? 1 : 0;
 }

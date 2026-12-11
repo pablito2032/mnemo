@@ -1,11 +1,11 @@
 ---
 tags: [mnemo, indice]
-actualizado: 2026-12-01
+actualizado: 2026-12-10
 ---
 
 # Mnemo
 
-App local para Windows que reúne mis chats de Claude (app y Claude Code), los ordena por tema y arma **paquetes de memoria** que un chat nuevo hereda, sin activar la memoria general de Claude.
+App local para Windows que reúne mis chats de Claude (app, Claude Code y OpenCode), los ordena por tema y arma **paquetes de memoria** que un chat nuevo hereda, sin activar la memoria general de Claude.
 
 > Nombre provisorio. Si cambia, se registra en [[decisiones/0008 - Nombre del proyecto|la decisión 0008]].
 
@@ -62,10 +62,11 @@ App local para Windows que reúne mis chats de Claude (app y Claude Code), los o
 - **Publicado** (2026-11-30): el repo público `pablito2032/mnemo` tiene un solo commit con el mail *noreply*, y el trabajo sigue en la carpeta `mnemo-publico`. La carpeta vieja, `mnemo`, queda como archivo (su `origin` es el privado `mnemo-archivo`). `data/`, `CLAUDE.md`, `.claude/` y `prototipos/` están en la PC pero no se publican.
 El conector de Claude Code y el de Claude Desktop ya corren desde `mnemo-publico` (probado el 2026-12-01).
 - **Resúmenes de Claude** ([[decisiones/0069 - Resúmenes de Claude de la exportación|0069]]): el resumen que hizo Claude y trae la exportación entra al importar como "Resumen" del chat si no tiene uno propio (12 chats). Resumir el chat lo reemplaza, y "Traducir al español" lo traduce con el proveedor elegido.
-- **Próximo paso:** decidir la app de escritorio ([[decisiones/0042 - Distribución por el repositorio|0042]]) o seguir con los pendientes chicos de [[05 - Pendientes]]. Ver [[05 - Pendientes]]. `claude -p` gasta los mismos límites del plan Pro que claude.ai y Claude Code ([[02 - Investigación#Resúmenes gratis]]). Ver [[04 - Etapas]].
+- **OpenCode** ([[decisiones/0070 - Sesiones de OpenCode|0070]]): tercera fuente, fase 1. `npm run import -- opencode` lee `opencode.db` directo y en solo lectura, guarda las sesiones con la etiqueta "OpenCode" y marca las hijas como subagentes. Sin `--force` saltea las que no cambiaron (`time_updated`). Falta la fase 2: leer en vivo mientras corre `npm start`, con su ajuste.
+- **Próximo paso:** OpenCode fase 2 (lectura en vivo; [[decisiones/0070 - Sesiones de OpenCode|0070]]) o decidir la app de escritorio ([[decisiones/0042 - Distribución por el repositorio|0042]]) o seguir con los pendientes chicos de [[05 - Pendientes]]. Ver [[05 - Pendientes]]. `claude -p` gasta los mismos límites del plan Pro que claude.ai y Claude Code ([[02 - Investigación#Resúmenes gratis]]). Ver [[04 - Etapas]].
 - **Distribución:** repositorio público con una guía para clonarlo y usarlo, en la etapa 7, primero con la versión del navegador. La app de escritorio se considera después de publicar ([[decisiones/0042 - Distribución por el repositorio|0042]]).
 - **Entorno:** Windows 11, Node.js v24.18.0, Git 2.54.0, Ollama 0.40.16 con Gemma 4 12B (`gemma4:12b`, 8 GB) y `qwen3-embedding:4b` (2,5 GB). RTX 3060 de 12 GB y 16 GB de RAM.
-- **Comandos:** `npm run build` y `npm start` (visor en http://127.0.0.1:4170), `npm run dev` + `npm run dev:web` (desarrollo, visor en http://127.0.0.1:5173), `npm run import -- claude-code`, `npm run import -- claude-app` (con `--force` relee una exportación ya importada y `--period auto|all|AAAA-MM-DD` indica su período), `npm run stats`, `npm run summarize -- <id> [--mode useful] [--provider claude-code] [--force]` (resume un chat con Ollama o `claude -p`), `npm run mcp` (el conector por stdio, para probarlo a mano), `npm run topics -- [--count 20] [--names]` (agrupa los chats por tema y los muestra, sin guardar etiquetas), `npm test`, `npm run test:e2e` (pruebas de interfaz con Edge), `npm run typecheck`. Los paquetes en .md se guardan en `data/paquetes/` (o en `MNEMO_PACKS_DIR`).
+- **Comandos:** `npm run build` y `npm start` (visor en http://127.0.0.1:4170), `npm run dev` + `npm run dev:web` (desarrollo, visor en http://127.0.0.1:5173), `npm run import -- claude-code`, `npm run import -- claude-app`, `npm run import -- opencode` (con `--dir <ruta opencode.db>` si no está en la carpeta de siempre) (con `--force` relee una exportación ya importada y `--period auto|all|AAAA-MM-DD` indica su período), `npm run stats`, `npm run summarize -- <id> [--mode useful] [--provider claude-code] [--force]` (resume un chat con Ollama o `claude -p`), `npm run mcp` (el conector por stdio, para probarlo a mano), `npm run topics -- [--count 20] [--names]` (agrupa los chats por tema y los muestra, sin guardar etiquetas), `npm test`, `npm run test:e2e` (pruebas de interfaz con Edge), `npm run typecheck`. Los paquetes en .md se guardan en `data/paquetes/` (o en `MNEMO_PACKS_DIR`).
 
 ## Reglas de esta documentación
 

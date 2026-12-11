@@ -29,6 +29,7 @@ export const CONTENT_LABEL: Record<PackContent, string> = {
 const SOURCE_LABEL: Record<ConversationSummary["source"], string> = {
   "claude-code": "Claude Code",
   "claude-app": "App de Claude",
+  opencode: "OpenCode",
 };
 
 /** Fecha ISO como dd/mm/aaaa, en la hora de esta PC. */

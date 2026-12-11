@@ -2,7 +2,7 @@
 
 **Español** · [English](README.en.md)
 
-Mnemo reúne en tu PC los chats que tuviste con Claude, tanto en la app como en Claude Code. Los ordena por tema y arma **paquetes de memoria**: elegís los chats que importan para lo que vas a hacer y un chat nuevo arranca sabiendo todo eso, sin activar la memoria general de Claude.
+Mnemo reúne en tu PC los chats que tuviste con Claude, tanto en la app como en Claude Code, y también las sesiones de OpenCode. Los ordena por tema y arma **paquetes de memoria**: elegís los chats que importan para lo que vas a hacer y un chat nuevo arranca sabiendo todo eso, sin activar la memoria general de Claude.
 
 Todo corre en tu PC. Tus chats no salen de ahí salvo que elijas un proveedor externo para los resúmenes, y en ese caso la app te avisa antes.
 
@@ -14,7 +14,7 @@ Todo corre en tu PC. Tus chats no salen de ahí salvo que elijas un proveedor ex
 ## Qué hace
 
 - **Visor de chats:** lista, búsqueda de texto completo, filtros, siete órdenes, Markdown con código coloreado y los pasos de Claude Code (razonamientos, herramientas y comandos) plegados. En los chats de la app con respuestas regeneradas, se puede pasar de una rama a otra.
-- **Importación:** las sesiones de Claude Code entran solas mientras trabajás. La exportación oficial de la app entra sola cuando llega a Descargas.
+- **Importación:** las sesiones de Claude Code entran solas mientras trabajás. La exportación oficial de la app entra sola cuando llega a Descargas. Las de OpenCode entran con un comando (la lectura en vivo está en camino).
 - **Paquetes de memoria:** juntás chats, ves con un medidor cuánto del contexto ocupan y los abrís en un chat nuevo de Claude, de Claude Code en la terminal o de Claude Code en la nube. Cada chat va completo, resumido o con "solo lo útil".
 - **Resúmenes:** con Ollama (local y gratis), con `claude -p` (usa tu plan) o con un proveedor compatible con OpenAI.
 - **Temas automáticos:** agrupa los chats por tema con embeddings locales y los muestra en tarjetas o en un grafo, al estilo de Obsidian. Los temas aceptados pasan a ser etiquetas.
@@ -69,6 +69,14 @@ npm run import -- claude-code
 ```
 
 Mnemo lee `%USERPROFILE%\.claude\projects` (o `CLAUDE_CONFIG_DIR`, si lo usás) y no modifica nada ahí.
+
+### OpenCode
+
+```sh
+npm run import -- opencode
+```
+
+Mnemo lee `%USERPROFILE%\.local\share\opencode\opencode.db` en solo lectura y no modifica nada. Si el archivo está en otra ruta, se indica con `--dir <ruta>` o con `MNEMO_OPENCODE_DB`. Las sesiones hijas se importan marcadas como subagentes.
 
 ### Claude (la app)
 
@@ -142,6 +150,7 @@ En cada chat, **Resúmenes ▾** permite pedirlos, verlos y editarlos. Para vari
 | `npm run build` | Compila la interfaz (hace falta después de instalar o actualizar) |
 | `npm run import -- claude-code` | Importa las sesiones de Claude Code (`--force` las relee) |
 | `npm run import -- claude-app` | Importa la exportación más nueva de `data/exportaciones/` (`--dir`, `--force`, `--period`) |
+| `npm run import -- opencode` | Importa las sesiones de OpenCode (`--dir`, `--force`) |
 | `npm run stats` | Cuenta chats, mensajes y tokens |
 | `npm run summarize -- <id>` | Resume un chat (`--mode useful`, `--provider claude-code`, `--force`) |
 | `npm run topics -- --names` | Agrupa por tema y muestra el resultado, sin guardar etiquetas |
@@ -157,6 +166,7 @@ En cada chat, **Resúmenes ▾** permite pedirlos, verlos y editarlos. Para vari
 | `MNEMO_PACKS_DIR` | Otra carpeta para los paquetes en .md |
 | `MNEMO_DOWNLOADS_DIR` | Otra carpeta de Descargas para vigilar |
 | `CLAUDE_CONFIG_DIR` | La carpeta de Claude Code, si no es la de siempre |
+| `MNEMO_OPENCODE_DB` | La ruta de `opencode.db`, si no es la de siempre |
 | `OLLAMA_HOST` | Ollama en otra dirección (por defecto, http://127.0.0.1:11434) |
 
 ## Actualizar

@@ -111,7 +111,7 @@ import {
   TagError,
 } from "../db/repository.ts";
 
-const SOURCES: readonly Source[] = ["claude-code", "claude-app"];
+const SOURCES: readonly Source[] = ["claude-code", "claude-app", "opencode"];
 const KINDS: readonly MessageKind[] = [
   "text",
   "thinking",

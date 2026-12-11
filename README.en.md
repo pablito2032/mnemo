@@ -2,7 +2,7 @@
 
 [Español](README.md) · **English**
 
-Mnemo gathers the chats you've had with Claude, both in the app and in Claude Code, on your own PC. It sorts them by topic and builds **memory packs**: you pick the chats that matter for what you're about to do, and a new chat starts already knowing all of it, without turning on Claude's general memory.
+Mnemo gathers the chats you've had with Claude, both in the app and in Claude Code, plus your OpenCode sessions, on your own PC. It sorts them by topic and builds **memory packs**: you pick the chats that matter for what you're about to do, and a new chat starts already knowing all of it, without turning on Claude's general memory.
 
 Everything runs on your PC. Your chats never leave it unless you choose an external provider for summaries, and the app warns you first.
 
@@ -14,7 +14,7 @@ Everything runs on your PC. Your chats never leave it unless you choose an exter
 ## What it does
 
 - **Chat viewer:** list, full-text search, filters, seven sort orders, Markdown with syntax-highlighted code, and Claude Code steps (reasoning, tools, commands) folded away. App chats with regenerated answers let you switch between branches.
-- **Import:** Claude Code sessions come in automatically while you work. The official export of the app comes in on its own when it lands in Downloads.
+- **Import:** Claude Code sessions come in automatically while you work. The official export of the app comes in on its own when it lands in Downloads. OpenCode sessions come in with a command (live import is on the way).
 - **Memory packs:** collect chats, see with a meter how much of the context they take, and open them in a new chat in Claude, in Claude Code in the terminal, or in Claude Code on the web. Each chat goes in full, summarized, or as "just the useful parts".
 - **Summaries:** with Ollama (local and free), with `claude -p` (uses your plan), or with any OpenAI-compatible provider.
 - **Automatic topics:** groups your chats by topic with local embeddings and shows them as cards or as an Obsidian-style graph. Accepted topics become tags.
@@ -69,6 +69,14 @@ npm run import -- claude-code
 ```
 
 Mnemo reads `%USERPROFILE%\.claude\projects` (or `CLAUDE_CONFIG_DIR`, if you set it) and never changes anything there.
+
+### OpenCode
+
+```sh
+npm run import -- opencode
+```
+
+Mnemo reads `%USERPROFILE%\.local\share\opencode\opencode.db` in read-only mode and changes nothing. If the file lives elsewhere, pass `--dir <path>` or set `MNEMO_OPENCODE_DB`. Child sessions are imported flagged as subagents.
 
 ### Claude (the app)
 
@@ -142,6 +150,7 @@ In each chat, **Resúmenes ▾** lets you request, view and edit them. For sever
 | `npm run build` | Builds the interface (needed after installing or updating) |
 | `npm run import -- claude-code` | Imports Claude Code sessions (`--force` rereads them) |
 | `npm run import -- claude-app` | Imports the newest export in `data/exportaciones/` (`--dir`, `--force`, `--period`) |
+| `npm run import -- opencode` | Imports OpenCode sessions (`--dir`, `--force`) |
 | `npm run stats` | Counts chats, messages and tokens |
 | `npm run summarize -- <id>` | Summarizes one chat (`--mode useful`, `--provider claude-code`, `--force`) |
 | `npm run topics -- --names` | Groups chats by topic and prints the result, without saving tags |
@@ -157,6 +166,7 @@ In each chat, **Resúmenes ▾** lets you request, view and edit them. For sever
 | `MNEMO_PACKS_DIR` | A different folder for .md packs |
 | `MNEMO_DOWNLOADS_DIR` | A different Downloads folder to watch |
 | `CLAUDE_CONFIG_DIR` | Claude Code's folder, if it isn't the usual one |
+| `MNEMO_OPENCODE_DB` | The path to `opencode.db`, if it isn't the usual one |
 | `OLLAMA_HOST` | Ollama at another address (default http://127.0.0.1:11434) |
 
 ## Updating

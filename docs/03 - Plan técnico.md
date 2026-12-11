@@ -15,6 +15,7 @@ TypeScript en todas las piezas. Un servidor local importa, guarda y sirve la int
 flowchart LR
     A["Exportación de la app<br/><small>ZIP en Descargas</small>"] --> I["Importadores<br/><small>formato común</small>"]
     C["Claude Code<br/><small>sesiones JSONL locales</small>"] --> I
+    D["OpenCode<br/><small>sesiones en SQLite</small>"] --> I
     I --> DB[("Base SQLite<br/><small>chats, resúmenes, etiquetas</small>")]
     R["Resumidor<br/><small>claude -p · Ollama · API</small>"] -- guarda resúmenes --> DB
     DB --> UI["Interfaz web<br/><small>buscar y armar paquetes</small>"]
@@ -66,7 +67,8 @@ mnemo/
 │  │  └─ topics.ts       revisión de los temas: nombres por firma de grupo, cambios de la persona y etiquetas aceptadas como tema ([[decisiones/0058 - Pantalla de temas y su revisión|0058]])
 │  ├─ importers/         un adaptador por fuente → formato común
 │  │  ├─ claude-code/    locate.ts · parse.ts · index.ts
-│  │  └─ claude-app/     locate.ts (ZIP y manifest) · parse.ts · projects.ts · index.ts
+│  │  ├─ claude-app/     locate.ts (ZIP y manifest) · parse.ts · projects.ts · index.ts
+│  │  └─ opencode/       locate.ts (ruta del DB) · parse.ts (sesiones, mensajes y partes) · index.ts (importación en solo lectura; [[decisiones/0070 - Sesiones de OpenCode|0070]])
 │  ├─ server/            app.ts (rutas de la API, incluido el índice de pasos /api/conversations/:id/steps, ?leaf= para otra rama, PUT /api/conversations/:id/branch para fijarla, PUT …/hidden para ocultar, /api/tags y …/tags/:tagId para las etiquetas, /api/packs para los paquetes con …/text y …/launch (?files=1 suma cuántos .md siguen en la carpeta; POST /api/packs/delete y DELETE /api/packs/:id?files=1 borran uno o varios, con sus .md si se pide), /api/settings (con el tope por respuesta del conector), /api/connector y …/:cliente/connect|disconnect para registrar el conector, /api/live, /api/exports y …/import-now para la exportación en Descargas, /api/events para los avisos en vivo, /api/summaries/providers, /api/summaries/jobs, /api/summaries/estimate y /api/summaries/openai para las tandas de resúmenes, la estimación y la configuración del proveedor compatible con OpenAI, /api/conversations/:id/summaries y …/:mode para verlos, corregirlos y borrarlos, …/:mode/translate para traducirlos, PUT /api/packs/:id/items/:id/mode para el modo de cada chat, /api/topics (con ?count=N corta sin guardar) con …/count, …/jobs, …/suggestions/:firma (renombrar, accept, merge, dismiss), …/chats/:id/remove|move, …/accepted/:tagId (candidates, chats), …/dismissed/:id, …/undo, …/models y …/vectors?model= (modelo de embeddings, [[decisiones/0061 - Modelo de embeddings elegible|0061]]), …/graph (?count=N) y …/graph/settings (GET y PUT; null los restablece) del grafo ([[decisiones/0064 - Grafo de temas en la app|0064]]), para la pantalla Temas, e interfaz armada) · index.ts (arranque en 127.0.0.1:4170)
 │  ├─ sync/              claude-code-live.ts (lectura en vivo: vigila las sesiones y avisa qué chats importó) · export-watch.ts, export-files.ts y downloads-dir.ts (vigilancia de Descargas: reconoce la exportación por su manifest, la mueve o la copia a data/exportaciones y la importa)
 │  ├─ packs/             render.ts (texto del paquete en Markdown, sin base) · deliver.ts (link claude://, .md en data/paquetes o MNEMO_PACKS_DIR, Explorador, portapapeles y Claude Code en la terminal) · cleanup.ts (borrar paquetes y sus .md, solo los de Mnemo en la carpeta de los paquetes; [[decisiones/0056 - Avance en el panel y limpieza de paquetes|0056]])
@@ -74,7 +76,7 @@ mnemo/
 │  ├─ mcp/               conector (etapa 6, [[decisiones/0052 - Conector MCP por stdio|0052]]): tools.ts (search_chats, get_chat, list_packs y get_pack como funciones puras sobre la base, con páginas por tokens; [[decisiones/0053 - Paquetes por el conector|0053]]) · server.ts (McpServer con las herramientas, sin transporte) · index.ts (stdio; npm run mcp)
 │  ├─ connector/         index.ts: registro del conector en Claude Code (lee ~/.claude.json, escribe con claude mcp add/remove --scope user) y en Claude Desktop (edita solo la clave mnemo de claude_desktop_config.json, con respaldo en data/respaldos y escritura atómica), y si Desktop está abierto ([[decisiones/0055 - Botón Conector en la app|0055]])
 │  ├─ topics/            temas automáticos (etapa 7, [[decisiones/0057 - Temas automáticos con embeddings|0057]]): text.ts (qué se lee de cada chat, sin frases repetidas ni comandos) · embed.ts (/api/embed de Ollama, modelos de embeddings bajados y recomendados) · cluster.ts (árbol de Ward, corte, centros y segundo tema) · keywords.ts (TF-IDF de clase) · name.ts (nombre con Gemma) · index.ts (de punta a punta) · review.ts (el corte con los cambios de la persona aplicados: sacar, sumar, unir y descartar por firma de grupo, segundo tema y chats sugeridos para los temas aceptados; función pura) · service.ts (árbol con los vectores guardados, en una caché de dos niveles; tandas de agrupar y nombrar con avisos; acciones con su deshacer; [[decisiones/0058 - Pantalla de temas y su revisión|0058]]; también el grafo, con los vecinos en caché junto a los vectores) · graph.ts (los k vecinos más parecidos de cada chat y el parecido mínimo de arranque, [[decisiones/0064 - Grafo de temas en la app|0064]])
-│  └─ cli.ts             npm run import -- claude-code|claude-app · npm run stats · npm run summarize -- <id> · npm run topics
+│  └─ cli.ts             npm run import -- claude-code|claude-app|opencode · npm run stats · npm run summarize -- <id> · npm run topics
 ├─ web/                  visor: React + Vite + Tailwind; tsconfig y vite.config propios. La barra de arriba es components/TopBar.tsx (con barStyles.ts), el inicio HomeScreen.tsx y el logo Logo.tsx con public/favicon.svg ([[decisiones/0066 - Revisión del diseño, barra de arriba e inicio|0066]]). En src/graph/ está el grafo de temas: engine.ts (física, dibujo en canvas, zoom y mouse, sin React) · labels.ts (nombres sin choques) · colors.ts (hasta 8 colores por firma de tema); los paneles van en components/TopicGraphView.tsx ([[decisiones/0064 - Grafo de temas en la app|0064]])
 │  └─ src/               App.tsx · api.ts · route.ts · tags.ts (etiquetas compartidas) · packs.ts (paquete elegido, compartido) · live.ts (avisos en vivo y tandas de resúmenes y de temas, compartidos) · summaries.ts (nombres, pros y contras de los proveedores) · meter.ts (medidor) · fit.ts (sugerencias para que el paquete entre) · format.ts · highlight.ts · markdown.ts · steps.ts · components/ (entre ellos ResizeHandle.tsx: ancho de los paneles, recordado en localStorage; SummarySection.tsx, SummarizeDialog.tsx, OpenAiConfig.tsx y SummaryJobButton.tsx: resúmenes del chat, elección y configuración del proveedor y tanda en la cabecera; FitAdvisor.tsx: sugerencias bajo el medidor; ConnectorButton.tsx: el conector en la cabecera, con el tope por respuesta; TopicsScreen.tsx y TopicsButton.tsx: la pantalla Temas y su botón, ruta #/temas; EmbedModelMenu.tsx: el menú "Modelo ▾" de Temas)
 ├─ dist/web/             interfaz armada (npm run build; ignorada por git)
@@ -113,6 +115,7 @@ Todo vive en un único archivo SQLite local. Cada fuente se convierte a un forma
 
 - App de Claude: exportación oficial en `data/exportaciones/AAAA-MM-DD/`, con un manifest y un ZIP por categoría y parte. Se lee directo de los ZIP. Detalles del formato, abajo.
 - Claude Code: JSONL por sesión en `%USERPROFILE%\.claude\projects` (o `CLAUDE_CONFIG_DIR`), leídos en vivo. Detalles del formato, abajo.
+- OpenCode: `opencode.db` (SQLite con WAL) en `%USERPROFILE%\.local\share\opencode\` (o `MNEMO_OPENCODE_DB`), leído a mano con `npm run import -- opencode`. La lectura en vivo queda para la fase 2 ([[decisiones/0070 - Sesiones de OpenCode|0070]]).
 
 ### Formato de la exportación oficial
 
@@ -135,6 +138,16 @@ Observado en archivos reales de la versión 2.1 (179 sesiones). El lector está 
 - **Mensajes del usuario con etiquetas:** `<task-notification>` va como `system`, y `<bash-input>`, `<bash-stdout>` y `<bash-stderr>` como `command`. En el texto, `<pasted_content>` se cambia por las marcas `\u000e`…`\u000f` (`src/core/pasted.ts`), que el visor muestra como recuadro ([[decisiones/0035 - Etiquetas de Claude Code dentro del chat|0035]]).
 - `continued-in` enlaza con la sesión que continúa a esta; se guarda en `metadata.continuedIn`. La sesión nueva copia entera a la vieja al principio, con los mismos ids de mensaje: el visor muestra solo la nueva y pliega lo copiado ([[decisiones/0036 - Cadenas de sesiones de Claude Code|0036]]).
 - Las subcarpetas por sesión (`tool-results/`, salidas grandes de herramientas) todavía no se leen.
+
+### Formato de las sesiones de OpenCode
+
+Observado en la versión 1.19.6. El lector está en `src/importers/opencode/parse.ts`.
+
+- **Tablas:** `session` (título, proyecto, fechas, `parent_id`, `slug`, `agent`, `model`, `cost`, `time_archived`), `message` (rol, modelo, fechas, tokens y costo) y `part` (texto, razonamiento, herramientas, archivos y pasos internos), ordenadas por `time_created` e `id`.
+- **Hilo principal:** se arma con las partes de cada mensaje en orden. No hay árbol de ramas como en la app; las sesiones hijas se enlazan por `session.parent_id` y sus mensajes se guardan con `isSidechain: true`.
+- **Partes:** `text` → `text`; `reasoning` → `thinking`; `tool` → `tool_use` y `tool_result`; `synthetic` e `ignored` → `meta`; `file` → `image` u `other`; `step-start`, `step-finish`, `snapshot`, `patch`, `agent` y `retry` se ignoran; lo desconocido → `other`.
+- **Metadata:** `models`, `providers`, `opencodeVersion`, `slug`, `agent`, `model`, `parentId`, `cost` y `archivedAt`.
+- **Reimportar:** se saltea una sesión si su `time_updated` no cambió, salvo con `--force`.
 
 ## Resúmenes
 
@@ -196,12 +209,14 @@ Ver [[decisiones/0004 - Canales de entrega al chat nuevo]].
 
 - **App de Claude:** semiautomática. Pido la exportación y bajo los archivos del mail; mientras corre el servidor, la app vigila Descargas, espera a que lleguen el manifest y todas sus partes, las mueve o las copia a `data/exportaciones/` y las importa sin duplicar. Ver [[decisiones/0002 - Sincronización semiautomática]] y [[decisiones/0045 - Vigilancia de Descargas|0045]].
 - **Claude Code:** automática en tiempo real, con interruptor, mientras corre el servidor. Al arrancar se pone al día. Ver [[decisiones/0044 - Lectura en vivo de Claude Code|0044]].
+- **OpenCode:** manual en la fase 1 (`npm run import -- opencode`). La fase 2 la vuelve automática mientras corre el servidor, con un ajuste para prenderla o apagarla ([[decisiones/0070 - Sesiones de OpenCode|0070]]).
 
 ## Riesgos
 
 | Riesgo | Mitigación |
 | --- | --- |
 | Cambia el formato de la exportación o de Claude Code | Adaptadores aislados, con pruebas sobre mi exportación real |
+| Cambia el esquema de OpenCode o el DB queda bloqueado | Parser aislado en `importers/opencode/`; lectura en solo lectura; la fase 2 usará `db.backup()` a un temporal como respaldo |
 | ~~La exportación no incluye Proyectos ni memoria~~ | Verificado el 2026-10-23: los proyectos sí vienen, pero sin relación con los chats; la memoria no viene ([[02 - Investigación#App de Claude]]) |
 | `claude -p` consume límites del plan Pro | Verificado el 2026-11-17: comparte la ventana de 5 horas y el tope semanal con claude.ai y Claude Code ([[02 - Investigación#Resúmenes gratis]]). Hecho el 2026-11-19: hasta 25 chats por tanda, estimación de tokens y confirmación del cupo antes de arrancar, y el límite del plan frena la tanda ([[decisiones/0049 - Proveedor claude -p\|0049]]) |
 | El conteo de tokens es una estimación | Margen configurable |

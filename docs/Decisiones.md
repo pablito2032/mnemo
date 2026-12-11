@@ -1,6 +1,6 @@
 ---
 tags: [mnemo, indice]
-actualizado: 2026-12-01
+actualizado: 2026-12-10
 ---
 
 # Decisiones
@@ -78,3 +78,4 @@ Cada decisión importante tiene su nota en `decisiones/`, con contexto, decisió
 | [[decisiones/0067 - Revisión del diseño, chat, Temas, paquete y diálogos\|0067]] | Revisión del diseño, segunda parte: en el chat, "Resúmenes ▾", "+ Paquete" y "⋯" al lado del título, los conteos en la línea de datos, el proyecto por nombre y Pasos/Formato en un renglón (el diálogo arranca en ~260 px de 720); Temas con "Aceptar" de borde y jerarquía pareja en los dos modos; panel del paquete con medidor y entrega fijos al pie, "Opciones ▸" plegadas con resumen y ✎ para el nombre ("Como archivo" pasa a "Guardar .md y abrir"); marco común `Dialog` y "Resumir…" con un renglón por proveedor; "Para bajar" plegado en "Modelo ▾". Sigue a la 0066 | Aceptada | 2026-11-27 |
 | [[decisiones/0068 - Publicación del repositorio\|0068]] | Publicación: repo público nuevo con un solo commit y el mail *noreply* (el privado pasa a `mnemo-archivo`); se cambian rutas, proyectos y títulos reales y quedan cantidades, equipo y nombre; `docs/`, `CLAUDE.md` y skills se publican; licencia MIT; `README.md` en español y `README.en.md` en inglés; capturas con una base de demo (`npm run capturas`); `hono` 4.13.23. Concreta la 0042 | Aceptada | 2026-11-27 |
 | [[decisiones/0069 - Resúmenes de Claude de la exportación\|0069]] | El resumen que hizo Claude y trae la exportación entra al importar como "Resumen" del chat si no tiene uno propio (proveedor `claude`, en inglés; migración 016 para los 12 de la base); resumir el chat lo reemplaza y corregirlo a mano lo protege; se renueva si el chat cambia; botón "Traducir al español" con el diálogo de Resumir en modo traducción y `translated_by` | Aceptada | 2026-12-01 |
+| [[decisiones/0070 - Sesiones de OpenCode\|0070]] | OpenCode como tercera fuente: se lee `opencode.db` directo y en solo lectura, sesiones hijas marcadas como subagentes, comando `import opencode` y etiqueta "OpenCode". Fase 1 manual; la lectura en vivo queda para la fase 2 | Aceptada | 2026-12-10 |
