@@ -7,7 +7,7 @@ actualizado: 2026-12-10
 
 ## Pablo
 
-- [ ] Probar OpenCode con tus sesiones reales: `npm run build` y `npm start`, ver el interruptor "OpenCode" en la cabecera, abrir un chat con su etiqueta y, con OpenCode escribiendo, ver que entra solo. También `npm run import -- opencode` para las viejas ([[decisiones/0070 - Sesiones de OpenCode|0070]])
+- [ ] Probar OpenCode con tus sesiones reales: reiniciar `npm start` (queda el código nuevo, que lee también el esquema 2.5), ver el interruptor "OpenCode" y la línea en la pantalla de inicio, abrir un chat con su etiqueta y, con OpenCode escribiendo, ver que entra solo ([[decisiones/0070 - Sesiones de OpenCode|0070]])
 - [ ] Probar los resúmenes de Claude: `npm run build` y `npm start`, abrir un chat de la app con "Resumen · 1 listo", ver "Hecho por Claude" y, con Ollama abierto, tocar "Traducir al español" para ver la calidad ([[decisiones/0069 - Resúmenes de Claude de la exportación|0069]])
 - [ ] Si todo anda, borrar el respaldo `data/respaldos/mnemo-antes-0016.db` (300 MB)
 

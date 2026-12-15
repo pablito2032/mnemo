@@ -65,12 +65,14 @@ export function HomeScreen({ onOpenTopics }: Props) {
 
   const code = stats?.find((s) => s.source === "claude-code");
   const app = stats?.find((s) => s.source === "claude-app");
-  const total = (code?.conversations ?? 0) + (app?.conversations ?? 0);
-  const tokens = (code?.tokens ?? 0) + (app?.tokens ?? 0);
+  const opencode = stats?.find((s) => s.source === "opencode");
+  const total = (code?.conversations ?? 0) + (app?.conversations ?? 0) + (opencode?.conversations ?? 0);
+  const tokens = (code?.tokens ?? 0) + (app?.tokens ?? 0) + (opencode?.tokens ?? 0);
   const empty = stats !== null && total === 0;
   const recent = [...(packs.list ?? [])].sort((a, b) => (b.lastUsedAt ?? b.updatedAt).localeCompare(a.lastUsedAt ?? a.updatedAt)).slice(0, RECENT_PACKS);
 
   const liveStatus = live.status;
+  const opencodeStatus = live.opencode;
   const exportStatus = live.exports;
   const connectedIn = connector?.clients.filter((c) => c.state === "connected").map((c) => c.name) ?? [];
 
@@ -80,7 +82,7 @@ export function HomeScreen({ onOpenTopics }: Props) {
         <Logo size={48} />
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">Mnemo</h2>
-          <p className="text-stone-500 dark:text-stone-400">Tus chats de Claude en un solo lugar, listos para pasarle memoria a un chat nuevo.</p>
+          <p className="text-stone-500 dark:text-stone-400">Tus chats de Claude y de OpenCode en un solo lugar, listos para pasarle memoria a un chat nuevo.</p>
         </div>
       </header>
 
@@ -92,10 +94,11 @@ export function HomeScreen({ onOpenTopics }: Props) {
         <FirstSteps />
       ) : (
         <>
-          <dl aria-label="Chats guardados" className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl aria-label="Chats guardados" className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <Stat label="Chats" value={formatNumber(total)} />
             <Stat label="De Claude Code" value={formatNumber(code?.conversations ?? 0)} />
             <Stat label="De la app" value={formatNumber(app?.conversations ?? 0)} />
+            <Stat label="De OpenCode" value={formatNumber(opencode?.conversations ?? 0)} />
             <Stat label="Tokens guardados" value={`~${shortTokens(tokens)}`} />
           </dl>
 
@@ -158,6 +161,21 @@ export function HomeScreen({ onOpenTopics }: Props) {
                         : liveStatus.lastSyncAt
                           ? `última sesión importada ${when(liveStatus.lastSyncAt)}`
                           : "mirando las sesiones nuevas"
+                  }
+                />
+                <StatusLine
+                  state={!opencodeStatus ? "loading" : !opencodeStatus.enabled ? "off" : opencodeStatus.error || !opencodeStatus.watching ? "warn" : "on"}
+                  label="OpenCode, en vivo"
+                  detail={
+                    !opencodeStatus
+                      ? "…"
+                      : !opencodeStatus.enabled
+                        ? "apagada: las sesiones nuevas no se importan solas"
+                        : opencodeStatus.error
+                          ? opencodeStatus.error
+                          : opencodeStatus.lastSyncAt
+                            ? `última sesión importada ${when(opencodeStatus.lastSyncAt)}`
+                            : "mirando las sesiones nuevas"
                   }
                 />
                 <StatusLine
@@ -259,6 +277,10 @@ function FirstSteps() {
         <li>
           <b>Claude (la app):</b> pedí la exportación en claude.ai, en Configuración → Privacidad → Exportar datos. Cuando bajes los archivos del mail a
           Descargas, Mnemo la importa sola.
+        </li>
+        <li>
+          <b>OpenCode:</b> con «OpenCode» prendido (arriba a la derecha), las sesiones se importan solas mientras trabajás. Para traer las que ya tenés:{" "}
+          <code className="rounded bg-stone-100 px-1 text-xs dark:bg-stone-800">npm run import -- opencode</code>.
         </li>
       </ol>
     </section>

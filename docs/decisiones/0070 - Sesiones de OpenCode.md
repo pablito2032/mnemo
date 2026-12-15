@@ -21,6 +21,9 @@ Se suma OpenCode como tercera fuente, en dos fases. Esta sesión hizo la **fase 
 - **Mapeo de partes:** `text` → `text`; `reasoning` → `thinking`; `tool` → `tool_use` y `tool_result`; `synthetic` e `ignored` → `meta`; `file` → `image` u `other`; `step-start`, `step-finish`, `snapshot`, `patch`, `agent` y `retry` se ignoran; lo desconocido → `other`.
 - **Metadata:** se guardan `models`, `providers`, `opencodeVersion`, `slug`, `agent`, `model`, `parentId`, `cost` y `archivedAt`.
 - **Etiqueta visible:** “OpenCode”, con ícono y color propios en la lista, los filtros y los paquetes.
+### Esquemas: el viejo (1.19) y el nuevo (2.5)
+El 2026-12-14 se vio que OpenCode ya no escribe en `session`/`message`/`part`: las sesiones nuevas viven en `session_v2`/`session_message`/`session_part`, y el vigilante miraba solo la tabla vieja, así que lo de ese día no entraba. El lector ahora junta los dos esquemas por id de sesión (el nuevo pisa al viejo donde hay dato, y `time_updated` es el máximo de los dos); por mensaje valen primero las partes viejas y después las nuevas. En el esquema nuevo el rol va en `type`, el modelo en `data.model.{id,providerID}`, el texto del usuario en `data.text` (sin parte), las compactaciones en `data.summary` (se guardan como `compact_summary`) y las herramientas usan `name` con la salida en `state.content`.
+
 ### Fase 2 · lectura en vivo (hecha el mismo día)
 - **Servicio `OpencodeLive`** (`src/sync/opencode-live.ts`), parecido al de Claude Code: mira la carpeta del DB con `fs.watch`, filtra `opencode.db`, `-wal` y `-shm`, espera 800 ms de silencio (tope 5 s), y además compara `MAX(time_updated)` cada 4 s como respaldo. Corre dentro de `npm start`.
 - **Ajuste propio `liveOpencode`**, separado de `liveClaudeCode`: sin valor, arranca prendido solo si existe la base; `"1"` y `"0"` lo fuerzan. Se prende y apaga desde un interruptor “OpenCode” en la cabecera y desde `PUT /api/settings`.

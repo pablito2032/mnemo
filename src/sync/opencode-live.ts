@@ -10,6 +10,7 @@ import type { LiveOpencodeStatus, SyncEvent } from "../core/api.ts";
 import type { Db } from "../db/connection.ts";
 import { importOpencodeResilient } from "../importers/opencode/index.ts";
 import { defaultOpencodeDbPath } from "../importers/opencode/locate.ts";
+import { maxSessionUpdated } from "../importers/opencode/parse.ts";
 
 export interface OpencodeLiveOptions {
   dbPath?: string;
@@ -151,8 +152,8 @@ export class OpencodeLive {
     let source: Database.Database | null = null;
     try {
       source = new Database(this.dbPath, { readonly: true, fileMustExist: true });
-      const row = source.prepare(`SELECT MAX(time_updated) AS max FROM session`).get() as { max: number | null } | undefined;
-      return row?.max ?? 0;
+      // Entre el esquema viejo y el nuevo: las sesiones de hoy solo están en session_v2.
+      return maxSessionUpdated(source) ?? 0;
     } catch {
       // Un bloqueo pasa mientras OpenCode escribe: se reintenta en el próximo ciclo.
       return null;
