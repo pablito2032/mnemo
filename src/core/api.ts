@@ -382,8 +382,8 @@ export interface Settings {
   mcpPageTokens: number;
 }
 
-/** Los clientes donde se puede registrar el conector (decisión 0055). */
-export type ConnectorClientId = "claude-code" | "claude-desktop";
+/** Los clientes donde se puede registrar el conector (decisiones 0055 y 0071). */
+export type ConnectorClientId = "claude-code" | "claude-desktop" | "opencode";
 
 export interface ConnectorClient {
   id: ConnectorClientId;
@@ -396,11 +396,11 @@ export interface ConnectorClient {
   registered: string | null;
   /** El archivo de configuración que se lee. */
   configPath: string | null;
-  /** Solo Desktop: si está abierto (podría pisar el archivo al cerrarse). */
+  /** Si el cliente está abierto (en Desktop podría pisar el archivo al cerrarse). */
   running: boolean;
-  /** Solo Desktop: desde cuándo está abierto (ISO), si lo está. */
+  /** Desde cuándo está abierto (ISO), si lo está. */
   startedAt: string | null;
-  /** Solo Desktop: está abierto desde antes del último cambio de Mnemo y todavía no lo tomó. */
+  /** Está abierto desde antes del último cambio de Mnemo y todavía no lo tomó. */
   pendingRestart: boolean;
   /** El comando o el bloque para registrarlo a mano. */
   manual: string;

@@ -1,28 +1,31 @@
-// Registro del conector MCP en Claude Code y Claude Desktop desde la app
-// (decisión 0055). El estado se lee de los archivos de cada cliente, que es
-// instantáneo; para escribir, Claude Code usa su CLI oficial
-// (`claude mcp add/remove --scope user`) y Desktop, su JSON, con un respaldo
-// con fecha antes de cada cambio y una escritura atómica.
+// Registro del conector MCP en Claude Code, Claude Desktop y OpenCode desde
+// la app (decisiones 0055 y 0071). El estado se lee de los archivos de cada
+// cliente, que es instantáneo; para escribir, Claude Code usa su CLI oficial
+// (`claude mcp add/remove --scope user`) y Desktop y OpenCode, su JSON, con
+// un respaldo con fecha antes de cada cambio y una escritura atómica.
 
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { ConnectorClient, ConnectorClientId, ConnectorResult, ConnectorStatus } from "../core/api.ts";
 import { getDataDir, PROJECT_ROOT } from "../core/config.ts";
 import type { Db } from "../db/connection.ts";
 import {
   getDesktopConfigChangedAt,
   getMcpPageTokens,
+  getOpencodeConfigChangedAt,
   MAX_MCP_PAGE_TOKENS,
   MIN_MCP_PAGE_TOKENS,
   setDesktopConfigChangedAt,
+  setOpencodeConfigChangedAt,
 } from "../db/settings.ts";
 import { findClaude, runProcess, type Runner } from "../summaries/claude-code.ts";
 
 export const SERVER_NAME = "mnemo";
 const DESKTOP_CONFIG = "claude_desktop_config.json";
 const BACKUP_PREFIX = "claude_desktop_config-";
+const OPENCODE_BACKUP_PREFIX = "opencode-";
 const BACKUPS_KEPT = 10;
 const CLI_TIMEOUT_MS = 30_000;
 
@@ -35,7 +38,9 @@ export interface ConnectorPaths {
   claudeJson: string;
   /** Carpetas donde puede estar la configuración de Desktop, en orden. */
   desktopDirs: string[];
-  /** Dónde van los respaldos de claude_desktop_config.json. */
+  /** El opencode.json global de OpenCode (o el que nombre OPENCODE_CONFIG). */
+  opencodeJson: string;
+  /** Dónde van los respaldos de los archivos de configuración. */
   backupDir: string;
 }
 
@@ -46,6 +51,10 @@ export interface ConnectorOptions {
   run?: Runner;
   /** Desde cuándo está abierto Claude Desktop; null si no lo está. */
   desktopStartedAt?: () => Promise<Date | null>;
+  /** Si está el comando opencode en esta PC. */
+  findOpencode?: () => boolean;
+  /** Desde cuándo está abierto OpenCode; null si no lo está. */
+  opencodeStartedAt?: () => Promise<Date | null>;
 }
 
 export interface Connector {
@@ -75,12 +84,40 @@ function defaultDesktopDirs(): string[] {
   return dirs;
 }
 
+/**
+ * La configuración global de OpenCode: OPENCODE_CONFIG si está; si no,
+ * opencode.json en OPENCODE_CONFIG_DIR o en ~/.config (XDG_CONFIG_HOME),
+ * prefiriendo el .json que ya exista y después el .jsonc.
+ */
+function defaultOpencodeConfig(): string {
+  const forcedFile = process.env["OPENCODE_CONFIG"]?.trim();
+  if (forcedFile) return forcedFile;
+  const dir =
+    process.env["OPENCODE_CONFIG_DIR"]?.trim() ||
+    join(process.env["XDG_CONFIG_HOME"]?.trim() || join(homedir(), ".config"), "opencode");
+  const json = join(dir, "opencode.json");
+  if (existsSync(json)) return json;
+  const jsonc = join(dir, "opencode.jsonc");
+  return existsSync(jsonc) ? jsonc : json;
+}
+
+/** Si el comando `opencode` está en el PATH de esta PC. */
+export function findOpencodeOnPath(): boolean {
+  const names = process.platform === "win32" ? ["opencode.exe", "opencode.cmd", "opencode.bat", "opencode"] : ["opencode"];
+  for (const dir of (process.env["PATH"] ?? "").split(process.platform === "win32" ? ";" : ":")) {
+    if (!dir) continue;
+    if (names.some((n) => existsSync(join(dir, n)))) return true;
+  }
+  return false;
+}
+
 function defaultPaths(): ConnectorPaths {
   const configDir = process.env["CLAUDE_CONFIG_DIR"]?.trim();
   return {
     script: join(PROJECT_ROOT, "src", "mcp", "index.ts"),
     claudeJson: join(configDir || homedir(), ".claude.json"),
     desktopDirs: defaultDesktopDirs(),
+    opencodeJson: defaultOpencodeConfig(),
     backupDir: join(getDataDir(), "respaldos"),
   };
 }
@@ -90,17 +127,38 @@ function defaultPaths(): ConnectorPaths {
  * el de Claude Code (se distinguen por la ruta). null si no está abierto.
  * MNEMO_NO_DESKTOP_CHECK lo saltea (las pruebas de interfaz).
  */
-export function desktopStartedAt(): Promise<Date | null> {
-  if (process.platform !== "win32" || process.env["MNEMO_NO_DESKTOP_CHECK"]) return Promise.resolve(null);
-  const script =
-    "Get-Process -Name claude -ErrorAction SilentlyContinue | ForEach-Object { $_.Path + '|' + $_.StartTime.ToUniversalTime().ToString('o') }";
+/** Líneas "ruta|inicio" de los procesos con ese nombre, por PowerShell. */
+function queryProcessStarts(name: string): Promise<string> {
+  if (process.platform !== "win32") return Promise.resolve("");
+  const script = `Get-Process -Name ${name} -ErrorAction SilentlyContinue | ForEach-Object { $_.Path + '|' + $_.StartTime.ToUniversalTime().ToString('o') }`;
   return new Promise((resolve) => {
     const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { windowsHide: true, timeout: 10_000 });
     let out = "";
     child.stdout.on("data", (d: Buffer) => (out += d.toString("utf8")));
-    child.on("error", () => resolve(null));
-    child.on("close", () => resolve(parseDesktopProcesses(out)));
+    child.on("error", () => resolve(out));
+    child.on("close", () => resolve(out));
   });
+}
+
+export async function desktopStartedAt(): Promise<Date | null> {
+  if (process.env["MNEMO_NO_DESKTOP_CHECK"]) return null;
+  return parseDesktopProcesses(await queryProcessStarts("claude"));
+}
+
+/** Desde cuándo está abierto OpenCode (el proceso más viejo); null si no está. */
+export async function opencodeStartedAt(): Promise<Date | null> {
+  if (process.env["MNEMO_NO_DESKTOP_CHECK"]) return null;
+  return parseProcessStarts(await queryProcessStarts("opencode"));
+}
+
+/** El inicio más viejo de las líneas "ruta|inicio", sin filtrar por ruta. */
+export function parseProcessStarts(out: string): Date | null {
+  const starts = out
+    .split(/\r?\n/)
+    .map((line) => line.trim().split("|")[1])
+    .map((s) => Date.parse(s ?? ""))
+    .filter((t) => Number.isFinite(t));
+  return starts.length ? new Date(Math.min(...starts)) : null;
 }
 
 /** De las líneas "ruta|inicio" de PowerShell, el inicio más viejo de Desktop. */
@@ -165,19 +223,29 @@ export function createConnector(db: Db, options: ConnectorOptions = {}): Connect
   });
   const run = options.run ?? runProcess;
   const startedAt = options.desktopStartedAt ?? desktopStartedAt;
+  const findOc = options.findOpencode ?? findOpencodeOnPath;
+  const startedAtOc = options.opencodeStartedAt ?? opencodeStartedAt;
 
   /**
    * Cuándo cambió Mnemo la configuración de Desktop. Si no quedó anotado
    * (cambios de antes de guardarlo), la hora del respaldo más nuevo.
    */
-  function desktopChangedAt(): number | null {
-    const saved = getDesktopConfigChangedAt(db);
-    if (saved) return Date.parse(saved);
+  function newestBackup(prefix: string): number | null {
     if (!existsSync(paths.backupDir)) return null;
     const times = readdirSync(paths.backupDir)
-      .filter((f) => f.startsWith(BACKUP_PREFIX) && f.endsWith(".json"))
+      .filter((f) => f.startsWith(prefix) && f.endsWith(".json"))
       .map((f) => statSync(join(paths.backupDir, f)).mtimeMs);
     return times.length ? Math.max(...times) : null;
+  }
+
+  function desktopChangedAt(): number | null {
+    const saved = getDesktopConfigChangedAt(db);
+    return saved ? Date.parse(saved) : newestBackup(BACKUP_PREFIX);
+  }
+
+  function opencodeChangedAt(): number | null {
+    const saved = getOpencodeConfigChangedAt(db);
+    return saved ? Date.parse(saved) : newestBackup(OPENCODE_BACKUP_PREFIX);
   }
 
   // Claude Code guarda las rutas con barras normales, como se registró a mano.
@@ -185,6 +253,8 @@ export function createConnector(db: Db, options: ConnectorOptions = {}): Connect
   const codeManual = `claude mcp add --scope user ${SERVER_NAME} -- node ${codeScript}`;
   const desktopBlock = { command: "node", args: [paths.script] };
   const desktopManual = JSON.stringify({ mcpServers: { [SERVER_NAME]: desktopBlock } }, null, 2);
+  const opencodeBlock = { type: "local", command: ["node", codeScript], enabled: true };
+  const opencodeManual = JSON.stringify({ mcp: { [SERVER_NAME]: opencodeBlock } }, null, 2);
 
   /** La carpeta de Desktop: la primera con el archivo, o la primera que existe. */
   function desktopDir(): string | null {
@@ -242,9 +312,54 @@ export function createConnector(db: Db, options: ConnectorOptions = {}): Connect
     };
   }
 
+  interface OpencodeEntry {
+    command?: unknown;
+    enabled?: unknown;
+  }
+
+  /** La entrada de OpenCode: `mcp.mnemo`, con el comando como arreglo. */
+  function opencodeEntry(): OpencodeEntry | undefined {
+    try {
+      const mcp = readJson(paths.opencodeJson)?.["mcp"] as Record<string, OpencodeEntry> | undefined;
+      const entry = mcp?.[SERVER_NAME];
+      return entry && typeof entry === "object" ? entry : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  function opencodeEntryState(entry: OpencodeEntry | undefined): ConnectorClient["state"] {
+    if (!entry || typeof entry !== "object" || entry.enabled === false) return "disconnected";
+    const command = Array.isArray(entry.command) ? entry.command.map(String) : [];
+    return command.some((a) => samePath(a, paths.script)) ? "connected" : "other";
+  }
+
+  function describeOpencodeEntry(entry: OpencodeEntry | undefined): string | null {
+    if (!entry || !Array.isArray(entry.command)) return null;
+    return entry.command.map(String).join(" ").trim() || null;
+  }
+
+  async function opencodeClient(): Promise<ConnectorClient> {
+    const entry = opencodeEntry();
+    const since = await startedAtOc();
+    const changed = opencodeChangedAt();
+    return {
+      id: "opencode",
+      name: "OpenCode",
+      installed: findOc() || existsSync(paths.opencodeJson),
+      state: opencodeEntryState(entry),
+      registered: describeOpencodeEntry(entry),
+      configPath: paths.opencodeJson,
+      running: since !== null,
+      startedAt: since?.toISOString() ?? null,
+      pendingRestart: since !== null && changed !== null && since.getTime() < changed,
+      manual: opencodeManual,
+    };
+  }
+
   async function status(): Promise<ConnectorStatus> {
     return {
-      clients: [codeClient(), await desktopClient()],
+      clients: [codeClient(), await desktopClient(), await opencodeClient()],
       pageTokens: getMcpPageTokens(db),
       minPageTokens: MIN_MCP_PAGE_TOKENS,
       maxPageTokens: MAX_MCP_PAGE_TOKENS,
@@ -261,14 +376,14 @@ export function createConnector(db: Db, options: ConnectorOptions = {}): Connect
     }
   }
 
-  /** Copia el archivo a la carpeta de respaldos y deja solo los últimos. */
-  function backup(file: string): string {
+  /** Copia el archivo a la carpeta de respaldos y deja solo los últimos de ese prefijo. */
+  function backup(file: string, prefix = BACKUP_PREFIX): string {
     mkdirSync(paths.backupDir, { recursive: true });
-    let target = join(paths.backupDir, `${BACKUP_PREFIX}${stamp()}.json`);
-    for (let n = 2; existsSync(target); n++) target = join(paths.backupDir, `${BACKUP_PREFIX}${stamp()}-${n}.json`);
+    let target = join(paths.backupDir, `${prefix}${stamp()}.json`);
+    for (let n = 2; existsSync(target); n++) target = join(paths.backupDir, `${prefix}${stamp()}-${n}.json`);
     writeFileSync(target, readFileSync(file));
     const old = readdirSync(paths.backupDir)
-      .filter((f) => f.startsWith(BACKUP_PREFIX) && f.endsWith(".json"))
+      .filter((f) => f.startsWith(prefix) && f.endsWith(".json"))
       .sort()
       .slice(0, -BACKUPS_KEPT);
     for (const f of old) rmSync(join(paths.backupDir, f), { force: true });
@@ -299,12 +414,40 @@ export function createConnector(db: Db, options: ConnectorOptions = {}): Connect
     return saved;
   }
 
+  /** Cambia solo la clave "mnemo" de `mcp` en el opencode.json global. */
+  function editOpencode(change: (servers: Record<string, unknown>) => void): string | null {
+    const file = paths.opencodeJson;
+    if (!findOc() && !existsSync(dirname(file))) {
+      throw new ConnectorError(
+        "No se encontró OpenCode en esta PC. Si lo tenés instalado, abrilo una vez y volvé a probar, o sumá el bloque a mano en ~/.config/opencode/opencode.json.",
+      );
+    }
+    mkdirSync(dirname(file), { recursive: true });
+    const config = readJson(file);
+    const saved = config ? backup(file, OPENCODE_BACKUP_PREFIX) : null;
+    const next = config ?? {};
+    const current = next["mcp"];
+    const servers = current && typeof current === "object" && !Array.isArray(current) ? { ...(current as Record<string, unknown>) } : {};
+    change(servers);
+    if (Object.keys(servers).length) next["mcp"] = servers;
+    else delete next["mcp"];
+    const tmp = `${file}.mnemo-tmp`;
+    writeFileSync(tmp, `${JSON.stringify(next, null, 2)}\n`, "utf8");
+    renameSync(tmp, file);
+    setOpencodeConfigChangedAt(db, new Date().toISOString());
+    return saved;
+  }
+
   async function connect(client: ConnectorClientId): Promise<ConnectorResult> {
     let saved: string | null = null;
     if (client === "claude-code") {
       // Si había otro "mnemo" (de otra carpeta), se reemplaza.
       if (codeClient().state !== "disconnected") await cli(["mcp", "remove", SERVER_NAME, "--scope", "user"]);
       await cli(["mcp", "add", "--scope", "user", SERVER_NAME, "--", "node", codeScript]);
+    } else if (client === "opencode") {
+      saved = editOpencode((servers) => {
+        servers[SERVER_NAME] = opencodeBlock;
+      });
     } else {
       saved = editDesktop((servers) => {
         servers[SERVER_NAME] = desktopBlock;
@@ -317,6 +460,12 @@ export function createConnector(db: Db, options: ConnectorOptions = {}): Connect
     let saved: string | null = null;
     if (client === "claude-code") {
       if (codeClient().state !== "disconnected") await cli(["mcp", "remove", SERVER_NAME, "--scope", "user"]);
+    } else if (client === "opencode") {
+      if ((await opencodeClient()).state !== "disconnected") {
+        saved = editOpencode((servers) => {
+          delete servers[SERVER_NAME];
+        });
+      }
     } else if ((await desktopClient()).state !== "disconnected") {
       saved = editDesktop((servers) => {
         delete servers[SERVER_NAME];

@@ -740,12 +740,13 @@ export function createApp(db: Db, options: AppOptions = {}): Hono {
     return c.json(settings());
   });
 
-  // Conector MCP (decisión 0055): estado en Claude Code y Desktop, y
-  // conectar o desconectar cada uno. El tope por página va en /api/settings.
+  // Conector MCP (decisiones 0055 y 0071): estado en Claude Code, Desktop
+  // y OpenCode, y conectar o desconectar cada uno. El tope por página va en /api/settings.
   const connector = options.connector ?? createConnector(db);
   const connectorClient = (c: Context) => {
     const client = c.req.param("client");
-    if (client !== "claude-code" && client !== "claude-desktop") throw new BadRequest('El cliente tiene que ser "claude-code" o "claude-desktop"');
+    if (client !== "claude-code" && client !== "claude-desktop" && client !== "opencode")
+      throw new BadRequest('El cliente tiene que ser "claude-code", "claude-desktop" u "opencode"');
     return client;
   };
   app.get("/api/connector", async (c) => c.json(await connector.status()));

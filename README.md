@@ -18,7 +18,7 @@ Todo corre en tu PC. Tus chats no salen de ahí salvo que elijas un proveedor ex
 - **Paquetes de memoria:** juntás chats, ves con un medidor cuánto del contexto ocupan y los abrís en un chat nuevo de Claude, de Claude Code en la terminal o de Claude Code en la nube. Cada chat va completo, resumido o con "solo lo útil".
 - **Resúmenes:** con Ollama (local y gratis), con `claude -p` (usa tu plan) o con un proveedor compatible con OpenAI.
 - **Temas automáticos:** agrupa los chats por tema con embeddings locales y los muestra en tarjetas o en un grafo, al estilo de Obsidian. Los temas aceptados pasan a ser etiquetas.
-- **Conector MCP:** Claude Code y Claude Desktop pueden buscar en tus chats y traer tus paquetes por su cuenta.
+- **Conector MCP:** Claude Code, Claude Desktop y OpenCode pueden buscar en tus chats y traer tus paquetes por su cuenta.
 
 | Inicio | Temas | Grafo |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Claude deja exportar los últimos 30 o 90 días o un rango. Mnemo deduce el per�
 
 El conector deja que Claude busque en tus chats y traiga tus paquetes sin copiar nada. Tiene cuatro herramientas: `search_chats`, `get_chat`, `list_packs` y `get_pack`. Lee la base directamente, así que **no hace falta tener `npm start` abierto**.
 
-La forma más fácil: el botón **Conector** de arriba muestra el estado en Claude Code y en Claude Desktop, y conecta o desconecta cada uno con un clic. Después hay que reiniciar el cliente.
+La forma más fácil: el botón **Conector** de arriba muestra el estado en Claude Code, Claude Desktop y OpenCode, y conecta o desconecta cada uno con un clic. Después hay que reiniciar el cliente.
 
 A mano, en Claude Code:
 

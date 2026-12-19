@@ -32,6 +32,7 @@ actualizado: 2026-12-10
 - [ ] Temas: los tamaños de `RECOMMENDED_EMBED_MODELS` están escritos a mano; revisarlos si Ollama cambia ([[decisiones/0061 - Modelo de embeddings elegible|0061]])
 
 - [ ] Limpieza de paquetes: el atajo de 30 días es fijo; volverlo un ajuste si hace falta. Los .md de paquetes borrados antes de la decisión 0056 no aparecen en la lista y se borran a mano ([[decisiones/0056 - Avance en el panel y limpieza de paquetes|0056]])
+- [ ] Conector en OpenCode: probar en una sesión nueva pedirle un paquete por nombre (debería usar `get_pack`) y reiniciar `npm start` para ver la fila nueva en el panel ([[decisiones/0071 - Conector en OpenCode|0071]])
 - [ ] Conector: sumar HTTP en `npm start` si hace falta (el servidor ya no depende del transporte)
 - [ ] Conector: modo elegible en `get_chat` (con herramientas abreviadas o todo), si hace falta
 - [ ] Criterio de la etapa 5: armar de verdad un paquete con 10 chats largos resumidos y ver que entre holgado (la lógica está probada, falta con datos reales)
@@ -62,6 +63,7 @@ actualizado: 2026-12-10
 
 ## Hechos
 
+- [x] Conector en OpenCode: tercer cliente del botón "Conector", registro global en `opencode.json` con respaldo; verificado con `opencode mcp list` (`mnemo connected`) y una búsqueda real desde una sesión; 354 pruebas en verde ([[decisiones/0071 - Conector en OpenCode|0071]]) (2026-12-18)
 - [x] OpenCode como tercera fuente, fase 2: lectura en vivo con `OpencodeLive`, ajuste e interruptor propios, estado y SSE, copia temporal si la base está bloqueada, archivadas salteadas y filtro "Subagentes" oculto por defecto; 349 pruebas en verde ([[decisiones/0070 - Sesiones de OpenCode|0070]]) (2026-12-10)
 - [x] OpenCode como tercera fuente, fase 1: importador que lee `opencode.db` en solo lectura, comando `import opencode`, etiqueta y filtro propios, sesiones hijas marcadas y 338 pruebas en verde ([[decisiones/0070 - Sesiones de OpenCode|0070]]) (2026-12-10)
 - [x] Resúmenes de Claude de la exportación: entran al importar como "Resumen" (12 en la base, migración 016), resumir los reemplaza y se traducen con un botón ([[decisiones/0069 - Resúmenes de Claude de la exportación|0069]]) (2026-12-01)

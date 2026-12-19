@@ -1,5 +1,6 @@
-// Registro del conector en Claude Code y Claude Desktop (decisión 0055),
-// con carpetas temporales y un Claude Code falso que edita su propio JSON.
+// Registro del conector en Claude Code, Claude Desktop y OpenCode
+// (decisiones 0055 y 0071), con carpetas temporales y un Claude Code falso
+// que edita su propio JSON.
 
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -38,14 +39,17 @@ describe("conector en los clientes", () => {
 
   const make = (options: ConnectorOptions = {}) =>
     createConnector(db, {
-      paths: { script: SCRIPT, claudeJson, desktopDirs: [join(dir, "no-existe"), desktopDir], backupDir },
+      paths: { script: SCRIPT, claudeJson, desktopDirs: [join(dir, "no-existe"), desktopDir], opencodeJson: join(dir, "opencode", "opencode.json"), backupDir },
       findClaude: () => "claude.exe",
       run: fakeClaude,
       desktopStartedAt: async () => null,
+      findOpencode: () => true,
+      opencodeStartedAt: async () => null,
       ...options,
     });
 
   const desktopConfig = () => JSON.parse(readFileSync(join(desktopDir, "claude_desktop_config.json"), "utf8"));
+  const opencodeConfig = () => JSON.parse(readFileSync(join(dir, "opencode", "opencode.json"), "utf8"));
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "mnemo-connector-"));
@@ -196,6 +200,66 @@ describe("conector en los clientes", () => {
     expect((await before.status()).clients[1]!.pendingRestart).toBe(true);
     const after = make({ desktopStartedAt: async () => new Date(Date.now() + 1000) });
     expect((await after.status()).clients[1]!.pendingRestart).toBe(false);
+  });
+
+  it("en OpenCode suma solo la clave mnemo de mcp, con respaldo, y al desconectar deja el resto igual", async () => {
+    mkdirSync(join(dir, "opencode"));
+    const original = { $schema: "https://opencode.ai/config.json", mcp: { unityMCP: { type: "remote", url: "http://127.0.0.1:8080/mcp", enabled: true } } };
+    writeFileSync(join(dir, "opencode", "opencode.json"), JSON.stringify(original));
+    const connector = make();
+    expect((await connector.status()).clients[2]).toMatchObject({ id: "opencode", name: "OpenCode", installed: true, state: "disconnected" });
+
+    const on = await connector.connect("opencode");
+    expect(opencodeConfig()).toEqual({
+      ...original,
+      mcp: { unityMCP: original.mcp.unityMCP, mnemo: { type: "local", command: ["node", "C:/mnemo/src/mcp/index.ts"], enabled: true } },
+    });
+    expect(on.status.clients[2]).toMatchObject({ state: "connected", registered: "node C:/mnemo/src/mcp/index.ts" });
+    expect(on.backup).toMatch(/respaldos[\\/]opencode-\d{4}-\d{2}-\d{2}-\d{6}\.json$/);
+    expect(JSON.parse(readFileSync(on.backup!, "utf8"))).toEqual(original);
+
+    const off = await connector.disconnect("opencode");
+    expect(opencodeConfig()).toEqual(original);
+    expect(off.backup).not.toBeNull();
+    expect((await connector.disconnect("opencode")).backup).toBeNull();
+  });
+
+  it("en OpenCode crea el archivo si no está, y sin el comando ni la carpeta avisa con el bloque a mano", async () => {
+    const connector = make();
+    await connector.connect("opencode");
+    expect(opencodeConfig()).toEqual({ mcp: { mnemo: { type: "local", command: ["node", "C:/mnemo/src/mcp/index.ts"], enabled: true } } });
+    await connector.disconnect("opencode");
+    expect(opencodeConfig()).toEqual({});
+
+    const missing = make({ findOpencode: () => false, paths: { script: SCRIPT, claudeJson, desktopDirs: [desktopDir], opencodeJson: join(dir, "nada", "opencode.json"), backupDir } });
+    const client = (await missing.status()).clients[2]!;
+    expect(client).toMatchObject({ id: "opencode", installed: false, state: "disconnected" });
+    expect(JSON.parse(client.manual)).toEqual({ mcp: { mnemo: { type: "local", command: ["node", "C:/mnemo/src/mcp/index.ts"], enabled: true } } });
+    await expect(missing.connect("opencode")).rejects.toThrow(/No se encontró OpenCode/);
+  });
+
+  it("en OpenCode detecta un mnemo de otra carpeta, uno deshabilitado y un JSON roto", async () => {
+    mkdirSync(join(dir, "opencode"));
+    const file = join(dir, "opencode", "opencode.json");
+    writeFileSync(file, JSON.stringify({ mcp: { mnemo: { type: "local", command: ["node", "D:/viejo/src/mcp/index.ts"], enabled: true } } }));
+    expect((await make().status()).clients[2]).toMatchObject({ state: "other", registered: "node D:/viejo/src/mcp/index.ts" });
+    writeFileSync(file, JSON.stringify({ mcp: { mnemo: { type: "local", command: ["node", "C:/mnemo/src/mcp/index.ts"], enabled: false } } }));
+    expect((await make().status()).clients[2]!.state).toBe("disconnected");
+
+    writeFileSync(file, "{ roto");
+    await expect(make().connect("opencode")).rejects.toThrow(/no es un JSON válido/);
+    expect(readFileSync(file, "utf8")).toBe("{ roto");
+  });
+
+  it("dice que falta reiniciar OpenCode si arrancó antes del último cambio", async () => {
+    let opened: Date | null = null;
+    const connector = make({ opencodeStartedAt: async () => opened });
+    await connector.connect("opencode");
+    expect((await connector.status()).clients[2]).toMatchObject({ running: false, pendingRestart: false });
+    opened = new Date(Date.now() - 3_600_000);
+    expect((await connector.status()).clients[2]!.pendingRestart).toBe(true);
+    opened = new Date(Date.now() + 1000);
+    expect((await connector.status()).clients[2]!.pendingRestart).toBe(false);
   });
 
   it("reconoce el proceso de Desktop por la ruta y toma el inicio más viejo", () => {

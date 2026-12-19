@@ -203,6 +203,18 @@ export function setDesktopConfigChangedAt(db: Db, iso: string): void {
   putSetting(db, "desktop_config_changed_at", iso);
 }
 
+/**
+ * Cuándo cambió Mnemo por última vez la configuración de OpenCode
+ * (decisión 0071): si OpenCode arrancó antes, todavía no tomó el cambio.
+ */
+export function getOpencodeConfigChangedAt(db: Db): string | null {
+  return getSetting(db, "opencode_config_changed_at") ?? null;
+}
+
+export function setOpencodeConfigChangedAt(db: Db, iso: string): void {
+  putSetting(db, "opencode_config_changed_at", iso);
+}
+
 /** El valor elegido, o el medido por defecto si no se tocó. */
 export function getCharsPerToken(db: Db): number {
   const value = Number(getSetting(db, "chars_per_token"));

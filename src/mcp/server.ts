@@ -7,7 +7,7 @@ import * as z from "zod";
 import type { Db } from "../db/connection.ts";
 import { getChat, getPack, listPacks, searchChats, SEARCH_DEFAULT_LIMIT, SEARCH_MAX_LIMIT, ToolError } from "./tools.ts";
 
-const INSTRUCTIONS = `Mnemo guarda los chats de la persona con Claude (la app y Claude Code) en su PC.
+const INSTRUCTIONS = `Mnemo guarda los chats de la persona con Claude (la app y Claude Code) y con OpenCode en su PC.
 Usá search_chats para encontrar chats por palabras y get_chat para leer el diálogo de uno por su id.
 get_chat devuelve el chat en páginas: si dice que faltan mensajes, pedí la siguiente solo si hace falta.
 La persona arma paquetes de memoria con los chats de un tema: list_packs los muestra y get_pack trae uno. Si nombra un paquete o pide su memoria de un tema, empezá por ahí.

@@ -9,6 +9,7 @@ Una nota por sesión de trabajo en `bitacora/`, con fecha como nombre. Cada una 
 
 | Fecha | Sesión | Etapa |
 | --- | --- | --- |
+| [[bitacora/2026-12-18\|2026-12-18]] | Mnemo no estaba registrado en OpenCode (una sesión dijo que no había herramienta disponible): el botón "Conector" suma a OpenCode como tercer cliente, con registro global en `opencode.json`, respaldo y aviso "falta reiniciar". Verificado: `opencode mcp list` dice `mnemo connected` y una sesión ya buscó chats (0071) | 7 |
 | [[bitacora/2026-12-14\|2026-12-14]] | OpenCode 2.5.1 cambió al esquema `session_v2`/`session_message`/`session_part` y lo de hoy no entraba: el lector ahora junta los dos esquemas, el polling mira los dos, y la pantalla de inicio suma a OpenCode en “Importación” y en los números. Import real: 5 sesiones nuevas y 1 actualizada (0070) | 7 |
 | [[bitacora/2026-12-10\|2026-12-10]] | OpenCode como tercera fuente. Fase 1: importador que lee `opencode.db` en solo lectura, comando `import opencode`, etiqueta y filtro propios y sesiones hijas marcadas. Fase 2: lectura en vivo con `OpencodeLive`, ajuste e interruptor propios, estado y SSE, copia temporal si la base está bloqueada, archivadas salteadas y filtro “Subagentes” oculto por defecto; 349 pruebas en verde (0070) | 7 |
 | [[bitacora/2026-12-01\|2026-12-01]] | Conector probado tras reiniciar Desktop y Claude Code: todos los procesos son de `mnemo-publico` y `search_chats` responde. Resúmenes de Claude de la exportación como "Resumen" (12, migración 016), con "Traducir al español" (0069) | 7 |

@@ -18,7 +18,7 @@ Everything runs on your PC. Your chats never leave it unless you choose an exter
 - **Memory packs:** collect chats, see with a meter how much of the context they take, and open them in a new chat in Claude, in Claude Code in the terminal, or in Claude Code on the web. Each chat goes in full, summarized, or as "just the useful parts".
 - **Summaries:** with Ollama (local and free), with `claude -p` (uses your plan), or with any OpenAI-compatible provider.
 - **Automatic topics:** groups your chats by topic with local embeddings and shows them as cards or as an Obsidian-style graph. Accepted topics become tags.
-- **MCP connector:** Claude Code and Claude Desktop can search your chats and fetch your packs on their own.
+- **MCP connector:** Claude Code, Claude Desktop and OpenCode can search your chats and fetch your packs on their own.
 
 | Home | Topics | Graph |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Claude lets you export the last 30 or 90 days or a date range. Mnemo infers the 
 
 The connector lets Claude search your chats and fetch your packs without copying anything. It has four tools: `search_chats`, `get_chat`, `list_packs` and `get_pack`. It reads the database directly, so **`npm start` doesn't need to be running**.
 
-The easy way: the **Conector** button at the top shows the status in Claude Code and Claude Desktop and connects or disconnects each one with a click. Restart the client afterwards.
+The easy way: the **Conector** button at the top shows the status in Claude Code, Claude Desktop and OpenCode and connects or disconnects each one with a click. Restart the client afterwards.
 
 By hand, in Claude Code:
 

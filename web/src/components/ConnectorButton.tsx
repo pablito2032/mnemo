@@ -1,6 +1,6 @@
-// Conector MCP (decisión 0055), en la cabecera de la lista al lado de
-// "Descargas". El punto dice cómo está: verde si está conectado en algún
-// cliente, ámbar si un "mnemo" apunta a otra carpeta, hueco si en ninguno.
+// Conector MCP (decisiones 0055 y 0071), en la cabecera junto a "Descargas".
+// El punto dice cómo está: verde si está conectado en algún cliente, ámbar
+// si un "mnemo" apunta a otra carpeta, hueco si en ninguno.
 // El panel tiene una fila por cliente (estado y Conectar / Desconectar) y
 // abajo el tope de tokens por respuesta (decisión 0052).
 
@@ -34,6 +34,11 @@ function restartNotice(client: ConnectorClient, connected: boolean, wasRunning: 
     return connected
       ? "Conectado. Las sesiones de Claude Code que ya estaban abiertas no lo ven: salí con exit y volvé a entrar, o reconectalo en /mcp (/clear no alcanza)."
       : "Desconectado. Las sesiones abiertas lo siguen usando hasta que salgas con exit.";
+  }
+  if (client.id === "opencode") {
+    return connected
+      ? "Conectado. Las sesiones de OpenCode que ya estaban abiertas no lo ven: salí de OpenCode y volvé a abrirlo."
+      : "Desconectado. Las sesiones de OpenCode abiertas lo siguen usando hasta que salgas y vuelvas a entrar.";
   }
   const restart = "Cerrá Claude Desktop del todo (también desde el ícono de la bandeja, junto al reloj) y volvé a abrirlo para que lo tome.";
   const check = wasRunning ? " Como estaba abierto, después mirá acá que siga diciendo lo mismo: si no, repetilo con Desktop cerrado." : "";
@@ -101,7 +106,7 @@ export function ConnectorButton() {
         title={
           connectedIn.length
             ? `Conector de Mnemo conectado en ${connectedIn.join(" y ")}`
-            : "Conectar Mnemo a Claude Code o Claude Desktop, para que Claude busque y lea tus chats"
+            : "Conectar Mnemo a Claude Code, Claude Desktop u OpenCode, para que busquen y lean tus chats"
         }
         className={barButton(open)}
       >
@@ -206,7 +211,12 @@ function ClientRow({
       </div>
 
       {client.state === "other" && client.registered && <p className="break-all text-stone-500">Registrado hoy: {client.registered}</p>}
-      {client.pendingRestart && (
+      {client.pendingRestart && client.id === "opencode" && (
+        <p className="text-amber-700 dark:text-amber-400">
+          OpenCode está abierto desde {startTime(client.startedAt)}, antes del último cambio: todavía no lo tomó. Salí de OpenCode del todo y volvé a abrirlo.
+        </p>
+      )}
+      {client.pendingRestart && client.id === "claude-desktop" && (
         <p className="text-amber-700 dark:text-amber-400">
           Claude Desktop está abierto desde {startTime(client.startedAt)}, antes del último cambio: todavía no lo tomó. Salí desde el ícono de la bandeja, junto
           al reloj (clic derecho → Salir), y volvé a abrirlo. Cerrar la ventana no alcanza.
@@ -218,7 +228,7 @@ function ClientRow({
           sin el cambio.
         </p>
       )}
-      {client.installed && client.id === "claude-desktop" && client.state === "disconnected" && !notice && (
+      {client.installed && (client.id === "claude-desktop" || client.id === "opencode") && client.state === "disconnected" && !notice && (
         <p className="text-stone-500">Antes de cambiar su configuración se guarda un respaldo en data/respaldos.</p>
       )}
       {!client.installed && (
@@ -226,7 +236,9 @@ function ClientRow({
           <p className="text-stone-500">
             {client.id === "claude-code"
               ? "No se encontró el comando claude. Si lo instalás después, volvé acá; o registralo a mano con:"
-              : "No se encontró su configuración. Si lo instalás, abrilo una vez y volvé acá; o sumá este bloque a claude_desktop_config.json:"}
+              : client.id === "opencode"
+                ? "No se encontró el comando opencode. Si lo instalás después, volvé acá; o sumá este bloque a ~/.config/opencode/opencode.json:"
+                : "No se encontró su configuración. Si lo instalás, abrilo una vez y volvé acá; o sumá este bloque a claude_desktop_config.json:"}
           </p>
           <pre className="overflow-x-auto rounded bg-stone-100 p-1.5 font-mono text-[11px] dark:bg-stone-800">{client.manual}</pre>
           <button onClick={() => void copy()} className={buttonClass}>
